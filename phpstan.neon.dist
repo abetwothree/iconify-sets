@@ -8,9 +8,9 @@ parameters:
         -
             identifier: larastan.noEnvCallsOutsideOfConfig
             path: config/*
-        # Larastan's app does not boot this package's provider, so it cannot resolve the iconify-sets:: namespace.
+        # Larastan resolves the iconify-sets:: views only after testbench's package:discover has run.
         -
             message: '#expects view-string, string given#'
             identifier: argument.type
             path: src/Sets/SetGenerator.php
-            count: 2
+            reportUnmatched: false
