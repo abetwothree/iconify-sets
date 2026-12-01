@@ -8,6 +8,7 @@ use AbeTwoThree\IconifySets\Commands\GenerateCommand;
 use AbeTwoThree\IconifySets\Source\IconifySource;
 use AbeTwoThree\IconifySets\Sync\GitHubClient;
 use AbeTwoThree\IconifySets\Sync\PackagistClient;
+use AbeTwoThree\IconifySets\Sync\SetRepositoryFactory;
 use AbeTwoThree\IconifySets\Sync\SizeGuard;
 use Illuminate\Support\Facades\Config;
 use Spatie\LaravelPackageTools\Package;
@@ -44,6 +45,12 @@ class IconifySetsServiceProvider extends PackageServiceProvider
         $this->app->bind(GitHubClient::class, static fn (): GitHubClient => new GitHubClient(
             Config::string('iconify-sets.github.token'),
             Config::string('iconify-sets.github.repository_token'),
+        ));
+        $this->app->bind(SetRepositoryFactory::class, static fn (): SetRepositoryFactory => new SetRepositoryFactory(
+            Config::string('iconify-sets.remote_url'),
+            Config::string('iconify-sets.work_path'),
+            Config::string('iconify-sets.git.name'),
+            Config::string('iconify-sets.git.email'),
         ));
     }
 }

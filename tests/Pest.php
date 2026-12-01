@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use AbeTwoThree\IconifySets\Source\IconifySource;
 use AbeTwoThree\IconifySets\Tests\TestCase;
+use Illuminate\Support\Facades\Process;
 
 uses(TestCase::class)->in(__DIR__);
 
@@ -125,4 +126,24 @@ function writeSource(string $dir, array $prefixes): IconifySource
     putFile("{$dir}/collections.json", json_encode(array_fill_keys($prefixes, new stdClass), JSON_THROW_ON_ERROR));
 
     return new IconifySource($dir, '2.2.999');
+}
+
+/**
+ * Creates an empty bare repository on branch main for a set prefix and returns its directory.
+ */
+function makeBareRepository(string $prefix): string
+{
+    $directory = tempPath("remotes/{$prefix}.git");
+    mkdir($directory, 0777, true);
+    Process::run(['git', 'init', '--bare', '-b', 'main', $directory])->throw();
+
+    return $directory;
+}
+
+/**
+ * Runs git against a bare repository and returns its trimmed output.
+ */
+function git(string $gitDir, string ...$args): string
+{
+    return trim(Process::run(['git', "--git-dir={$gitDir}", ...$args])->throw()->output());
 }
