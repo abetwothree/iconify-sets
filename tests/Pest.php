@@ -64,3 +64,42 @@ function fixtureSource(): IconifySource
 {
     return new IconifySource(fixturePath('iconify-json'), '2.2.999');
 }
+
+/**
+ * Lists the files under a directory as sorted relative paths with forward slashes.
+ *
+ * @return list<string>
+ */
+function relativeFiles(string $dir): array
+{
+    $files = [];
+    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS));
+
+    foreach ($iterator as $file) {
+        if ($file instanceof SplFileInfo && $file->isFile()) {
+            $files[] = str_replace('\\', '/', substr($file->getPathname(), strlen($dir) + 1));
+        }
+    }
+
+    sort($files);
+
+    return $files;
+}
+
+/**
+ * Writes a minimal valid set file with the given icon names.
+ *
+ * @param  list<string>  $icons
+ */
+function writeSetFile(string $path, string $prefix, array $icons): void
+{
+    $bodies = array_fill_keys($icons, ['body' => '<path d="M0 0h1v1z"/>']);
+
+    putFile($path, json_encode([
+        'prefix' => $prefix,
+        'info' => ['name' => ucfirst($prefix), 'author' => ['name' => 'Author'], 'license' => ['title' => 'MIT']],
+        'icons' => (object) $bodies,
+        'width' => 24,
+        'height' => 24,
+    ], JSON_THROW_ON_ERROR));
+}

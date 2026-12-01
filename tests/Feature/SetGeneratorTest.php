@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+use AbeTwoThree\IconifySets\Sets\GeneratedSet;
+use AbeTwoThree\IconifySets\Sets\SetGenerator;
+use Illuminate\Support\Facades\File;
+
+/**
+ * Generates a fixture set into the test's temp folder.
+ */
+function generateFixture(string $prefix, bool $listed = true): ?GeneratedSet
+{
+    return app(SetGenerator::class)->generate(fixtureSource()->setPath($prefix), tempPath("sets/{$prefix}"), $listed);
+}
+
+it('matches the golden files', function (string $prefix, bool $listed) {
+    $set = generateFixture($prefix, $listed);
+
+    if (getenv('UPDATE_GOLDEN')) {
+        File::deleteDirectory(fixturePath("expected/{$prefix}"));
+        File::copyDirectory($set->path, fixturePath("expected/{$prefix}"));
+    }
+
+    expect(relativeFiles($set->path))->toBe(relativeFiles(fixturePath("expected/{$prefix}")));
+    foreach (relativeFiles($set->path) as $file) {
+        expect(file_get_contents("{$set->path}/{$file}"))->toBe(file_get_contents(fixturePath("expected/{$prefix}/{$file}")));
+    }
+})->with([['alpha', true], ['beta', false], ['hidden-set', true]]);
+
+it('generates a loadable PHP 8.1 enum with deprecated hidden cases', function () {
+    $set = generateFixture('alpha');
+    require $set->path.'/src/Alpha.php';
+    $enum = new ReflectionEnum('IconifySet\Alpha');
+
+    expect(array_map(fn (ReflectionEnumUnitCase $case) => $case instanceof ReflectionEnumBackedCase ? $case->getBackingValue() : null, $enum->getCases()))->toBe([
+        'alpha:1-2-3', 'alpha:10', 'alpha:123', 'alpha:9', 'alpha:a-1', 'alpha:a1',
+        'alpha:account-check', 'alpha:account-ok', 'alpha:class', 'alpha:old-alias', 'alpha:old-icon',
+    ])
+        ->and($enum->getCase('OldIcon')->getDocComment())->toContain('@deprecated')
+        ->and($enum->getCase('AccountOk')->getDocComment())->not->toContain('@deprecated')
+        ->and($set)->className->toBe('Alpha')->caseCount->toBe(11)->deprecatedCount->toBe(2);
+});
+
+it('escapes table-breaking characters in the README', function () {
+    $readme = file_get_contents(generateFixture('alpha')->path.'/README.md');
+
+    expect($readme)->toContain('Alpha \| Studio')->toContain('| Deprecated icons | 2 (hidden by Iconify, still rendered) |');
+});
+
+it('omits the license when the set has no SPDX identifier', function () {
+    $composer = json_decode(file_get_contents(generateFixture('beta', false)->path.'/composer.json'), true);
+
+    expect($composer)->not->toHaveKey('license')->and($composer['type'])->toBe('iconify-set')
+        ->and($composer['autoload'])->toBe(['psr-4' => ['IconifySet\\' => 'src/']]);
+});
+
+it('skips empty sets and leaves no folder', function () {
+    expect(generateFixture('empty', false))->toBeNull()->and(tempPath('sets/empty'))->not->toBeDirectory();
+});
+
+it('fails when two icons map to one case name', function () {
+    writeSetFile(tempPath('clash/clash.json'), 'clash', ['x-y', 'x--y']);
+    app(SetGenerator::class)->generate(tempPath('clash/clash.json'), tempPath('sets/clash'), true);
+})->throws(RuntimeException::class, "'x-y' and 'x--y'");

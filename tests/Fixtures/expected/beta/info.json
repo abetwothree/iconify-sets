@@ -1,0 +1,15 @@
+{
+    "prefix": "beta",
+    "name": "Beta",
+    "total": 1,
+    "author": {
+        "name": "Beta Author"
+    },
+    "license": {
+        "title": "Custom License"
+    },
+    "samples": [
+        "arrow"
+    ],
+    "palette": true
+}

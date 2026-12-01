@@ -1,0 +1,14 @@
+{"prefix":"alpha","lastModified":1700000000,"icons":{
+"account-check":{"body":"<path fill=\"currentColor\" d=\"M1 1h2v2z\"/>"},
+"1-2-3":{"body":"<path fill=\"currentColor\" d=\"M2 2h2v2z\"/>"},
+"123":{"body":"<path fill=\"currentColor\" d=\"M3 3h2v2z\"/>","width":24.0},
+"a-1":{"body":"<path fill=\"currentColor\" d=\"M4 4h2v2z\"/>"},
+"a1":{"body":"<path fill=\"currentColor\" d=\"M5 5h2v2z\"/>"},
+"class":{"body":"<path fill=\"currentColor\" d=\"M6 6h2v2z\"/>"},
+"9":{"body":"<path fill=\"currentColor\" d=\"M7 7h2v2z\"/>"},
+"10":{"body":"<path fill=\"currentColor\" d=\"M8 8h2v2z\"/>"},
+"old-icon":{"body":"<path fill=\"currentColor\" d=\"M9 9h2v2z\"/>","hidden":true}
+},"aliases":{
+"account-ok":{"parent":"account-check"},
+"old-alias":{"parent":"a1","hidden":true}
+},"width":24,"height":24}

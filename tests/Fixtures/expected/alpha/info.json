@@ -1,0 +1,24 @@
+{
+    "prefix": "alpha",
+    "name": "Alpha | Icons",
+    "total": 9,
+    "author": {
+        "name": "Alpha | Studio",
+        "url": "https://example.com/alpha"
+    },
+    "license": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://example.com/license"
+    },
+    "samples": [
+        "account-check",
+        "1-2-3"
+    ],
+    "height": 24,
+    "category": "General",
+    "tags": [
+        "Precise Shapes"
+    ],
+    "palette": false
+}

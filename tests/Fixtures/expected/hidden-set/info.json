@@ -1,0 +1,18 @@
+{
+    "prefix": "hidden-set",
+    "name": "Hidden Set",
+    "total": 1,
+    "author": {
+        "name": "Hidden Author"
+    },
+    "license": {
+        "title": "MIT",
+        "spdx": "MIT"
+    },
+    "samples": [
+        "star"
+    ],
+    "height": 24,
+    "palette": false,
+    "hidden": true
+}
