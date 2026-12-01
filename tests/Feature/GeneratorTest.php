@@ -124,3 +124,16 @@ it('fails only the set that cannot be generated and generates the others', funct
         ->and(tempPath('sets/gamma'))->not->toBeDirectory()
         ->and(tempPath('sets/alpha/src/Alpha.php'))->toBeFile();
 });
+
+it('fails the run when a stale set folder cannot be deleted', function () {
+    putFile(tempPath('sets/stale/composer.json'), '{"type": "iconify-set"}');
+    putFile(tempPath('sets/stale/locked/file.txt'), 'x');
+    chmod(tempPath('sets/stale/locked'), 0555);
+
+    try {
+        expect(fn () => app(Generator::class)->generate(fixtureSource(), tempPath('sets')))
+            ->toThrow(RuntimeException::class, 'Could not delete the stale set folder');
+    } finally {
+        chmod(tempPath('sets/stale/locked'), 0755);
+    }
+});

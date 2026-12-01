@@ -27,7 +27,7 @@ final class Generator
      * @param  list<string>  $only  Prefixes to generate; empty means all.
      *
      * @throws InvalidArgumentException When a chosen prefix does not exist in the source.
-     * @throws RuntimeException When two prefixes map to the same class name.
+     * @throws RuntimeException When two prefixes map to the same class name or a stale set folder cannot be deleted.
      */
     public function generate(IconifySource $source, string $outputRoot, array $only = []): GenerationResult
     {
@@ -82,6 +82,8 @@ final class Generator
      * Deletes the generated set folders under the output root and leaves everything else in place.
      *
      * The output root can be any folder, even a checkout, so only folders whose composer.json is an iconify-set go.
+     *
+     * @throws RuntimeException When a stale set folder survives deletion.
      */
     private function deleteSetFolders(Filesystem $files, string $outputRoot): void
     {
@@ -95,6 +97,10 @@ final class Generator
 
             if (! $entry->isDot() && $entry->isDir() && SetFolder::isGenerated($directory)) {
                 $files->deleteDirectory($directory);
+
+                if (is_dir($directory)) {
+                    throw new RuntimeException("Could not delete the stale set folder {$directory}.");
+                }
             }
         }
     }
