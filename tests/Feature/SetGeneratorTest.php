@@ -77,6 +77,14 @@ it('replaces an earlier generated set and reuses an empty folder', function () {
         ->and(generateFixture('beta', false))->not->toBeNull();
 });
 
+it('removes its partial output when generation fails after it took the folder', function () {
+    writeSetFile(tempPath('clash/clash.json'), 'clash', ['x-y', 'x--y']);
+
+    expect(fn () => app(SetGenerator::class)->generate(tempPath('clash/clash.json'), tempPath('sets/clash'), true))
+        ->toThrow(RuntimeException::class)
+        ->and(tempPath('sets/clash'))->not->toBeDirectory();
+});
+
 it('fails when two icons map to one case name', function () {
     writeSetFile(tempPath('clash/clash.json'), 'clash', ['x-y', 'x--y']);
     app(SetGenerator::class)->generate(tempPath('clash/clash.json'), tempPath('sets/clash'), true);

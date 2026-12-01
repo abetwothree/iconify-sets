@@ -7,6 +7,7 @@ namespace AbeTwoThree\IconifySets\Sets;
 use Illuminate\Contracts\View\Factory as ViewFactory;
 use Illuminate\Filesystem\Filesystem;
 use RuntimeException;
+use Throwable;
 
 /**
  * @phpstan-import-type TSetInfo from SetData
@@ -45,6 +46,53 @@ final class SetGenerator
         $files = new Filesystem;
         $files->deleteDirectory($outputDir);
 
+        try {
+            return $this->build($setFile, $outputDir, $listed, $files);
+        } catch (Throwable $e) {
+            // Ownership was accepted above, so the partial output is ours to remove.
+            $files->deleteDirectory($outputDir);
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Writes a generated file, failing with its path instead of Laravel's pathless warning exception.
+     *
+     * @throws RuntimeException When the file cannot be written.
+     */
+    private static function put(string $path, string $contents): void
+    {
+        if (@file_put_contents($path, $contents) === false) {
+            throw new RuntimeException("Unable to write {$path}.");
+        }
+    }
+
+    /**
+     * Escapes the characters that break a Markdown table cell, heading or link text.
+     */
+    private static function escape(string $text): string
+    {
+        return str_replace('|', '\|', $text);
+    }
+
+    /**
+     * Builds a Markdown link from raw text, or returns the escaped text when there is no URL.
+     */
+    private static function link(string $text, ?string $url): string
+    {
+        $text = self::escape($text);
+
+        return $url === null || $url === '' ? $text : '['.$text.']('.str_replace('|', '%7C', $url).')';
+    }
+
+    /**
+     * Writes a set's package files into an output folder this generator owns, or returns null for an empty set.
+     *
+     * @throws RuntimeException When two icon names map to the same enum case name, or a file cannot be written.
+     */
+    private function build(string $setFile, string $outputDir, bool $listed, Filesystem $files): ?GeneratedSet
+    {
         $data = $this->reader->read($setFile, $outputDir);
         $entries = $this->uniqueEntries($data);
 
@@ -78,36 +126,6 @@ final class SetGenerator
         self::put("{$outputDir}/README.md", $this->readme($data, $className, $cases, $deprecated, $listed, $present));
 
         return new GeneratedSet($data->prefix, $data->info['name'], $className, $outputDir, count($cases), $deprecated);
-    }
-
-    /**
-     * Writes a generated file, failing with its path instead of Laravel's pathless warning exception.
-     *
-     * @throws RuntimeException When the file cannot be written.
-     */
-    private static function put(string $path, string $contents): void
-    {
-        if (@file_put_contents($path, $contents) === false) {
-            throw new RuntimeException("Unable to write {$path}.");
-        }
-    }
-
-    /**
-     * Escapes the characters that break a Markdown table cell, heading or link text.
-     */
-    private static function escape(string $text): string
-    {
-        return str_replace('|', '\|', $text);
-    }
-
-    /**
-     * Builds a Markdown link from raw text, or returns the escaped text when there is no URL.
-     */
-    private static function link(string $text, ?string $url): string
-    {
-        $text = self::escape($text);
-
-        return $url === null || $url === '' ? $text : '['.$text.']('.str_replace('|', '%7C', $url).')';
     }
 
     /**

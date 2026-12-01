@@ -58,14 +58,11 @@ final class Generator
         foreach ($selected as $prefix) {
             $outputDir = "{$outputRoot}/{$prefix}";
 
+            // SetGenerator removes its own partial output; this loop never deletes, so a failure before the
+            // ownership check (for example a vanished set file) cannot touch a folder it does not own.
             try {
                 $set = $this->sets->generate($source->setPath($prefix), $outputDir, in_array($prefix, $listed, true));
             } catch (Throwable $e) {
-                // A refused folder was never written to, so it is not ours to delete.
-                if (! $e instanceof UnmanagedFolderException) {
-                    $files->deleteDirectory($outputDir);
-                }
-
                 $failed[$prefix] = $e->getMessage();
 
                 continue;
