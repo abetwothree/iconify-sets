@@ -31,7 +31,7 @@ final class SetRepository
         $this->delete();
         File::ensureDirectoryExists(dirname($this->directory));
 
-        $this->git(['-c', 'init.defaultBranch=main', 'clone', '--depth', '1', $this->remoteUrl, $this->directory], dirname($this->directory));
+        $this->git(['-c', 'init.defaultBranch=main', 'clone', '--depth', '1', $this->remoteUrl, basename($this->directory)], dirname($this->directory));
     }
 
     /**

@@ -99,3 +99,18 @@ it('keeps the clone intact when the source directory is missing', function () {
 it('refuses to delete an empty directory path', function () {
     (new SetRepository('file:///nowhere', '', 'n', 'e@x.y'))->delete();
 })->throws(InvalidArgumentException::class);
+
+it('clones into a relative working directory without nesting it', function () {
+    $bare = makeBareRepository('alpha');
+    $cwd = getcwd();
+    chdir(tempPath());
+
+    try {
+        (new SetRepository($bare, 'work/alpha', 'n', 'e@example.com'))->clone();
+    } finally {
+        chdir((string) $cwd);
+    }
+
+    expect(tempPath('work/alpha/.git'))->toBeDirectory()
+        ->and(tempPath('work/work'))->not->toBeDirectory();
+});
