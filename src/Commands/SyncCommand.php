@@ -30,10 +30,8 @@ class SyncCommand extends Command
      */
     public function handle(SyncRunner $runner, IconifySource $source): int
     {
-        $sets = $this->option('sets');
-
         try {
-            $prefixes = $this->parseSets(is_string($sets) ? $sets : null);
+            $prefixes = $this->parseSets($this->setsOption());
         } catch (InvalidArgumentException $e) {
             $this->error($e->getMessage());
 

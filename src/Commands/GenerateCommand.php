@@ -26,13 +26,12 @@ class GenerateCommand extends Command
     public function handle(Generator $generator, IconifySource $source): int
     {
         $output = $this->option('output');
-        $sets = $this->option('sets');
 
         try {
             $result = $generator->generate(
                 $source,
                 is_string($output) && $output !== '' ? $output : $this->outputPath(),
-                $this->parseSets(is_string($sets) ? $sets : null),
+                $this->parseSets($this->setsOption()),
             );
         } catch (InvalidArgumentException $e) {
             $this->error($e->getMessage());

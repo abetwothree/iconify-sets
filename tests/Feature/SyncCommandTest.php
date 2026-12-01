@@ -71,3 +71,9 @@ it('tells the workflow whether it saved the manifest', function (array $options,
 
     expect(file_get_contents($output))->toBe("earlier=1\n{$line}\n");
 })->with([[[], 'manifest_saved=true'], [['--dry-run' => true], 'manifest_saved=false']]);
+
+it('rejects a --sets option given without a value instead of running a full sync', function (string $argument) {
+    $this->artisan("iconify-sets:sync {$argument}")->expectsOutputToContain('No icon set prefixes given')->assertFailed();
+
+    Http::assertNothingSent();
+})->with(['--sets', '--sets=']);

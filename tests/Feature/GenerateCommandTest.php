@@ -42,3 +42,10 @@ it('prints each set that failed, generates the rest and fails', function () {
 
     expect(tempPath('out/alpha/src/Alpha.php'))->toBeFile()->and(tempPath('out/gamma'))->not->toBeDirectory();
 });
+
+it('rejects a --sets option given without a value instead of generating every set', function (string $argument) {
+    $this->artisan("iconify-sets:generate {$argument} --output=".tempPath('out'))
+        ->expectsOutputToContain('No icon set prefixes given')->assertFailed();
+
+    expect(tempPath('out'))->not->toBeDirectory();
+})->with(['--sets', '--sets=']);

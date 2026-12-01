@@ -9,6 +9,20 @@ use InvalidArgumentException;
 trait ParsesSets
 {
     /**
+     * Reads the --sets option, turning a bare `--sets` into an empty filter so it fails instead of selecting every set.
+     */
+    protected function setsOption(): ?string
+    {
+        $sets = $this->option('sets');
+
+        if (is_string($sets)) {
+            return $sets;
+        }
+
+        return $this->input->hasParameterOption('--sets') ? '' : null;
+    }
+
+    /**
      * Splits a comma-separated --sets option into trimmed, valid prefixes; only an omitted option means every set.
      *
      * @return list<string>
