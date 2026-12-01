@@ -6,6 +6,8 @@ namespace AbeTwoThree\IconifySets\Sync;
 
 final class SyncReport
 {
+    private const EXCERPT_LENGTH = 300;
+
     public private(set) bool $noop = false;
 
     /** @var array<string, PublishOutcome> */
@@ -98,6 +100,8 @@ final class SyncReport
 
     /**
      * Renders the report as Markdown for the job summary, leaving out empty groups and sections.
+     *
+     * Failures and the lag show as one-line excerpts, keeping the failure issue a valid list under GitHub's size cap.
      */
     public function toMarkdown(): string
     {
@@ -122,7 +126,7 @@ final class SyncReport
         $failures = [];
 
         foreach ($this->failures as $prefix => $message) {
-            $failures[] = "- `{$prefix}`: {$message}";
+            $failures[] = "- `{$prefix}`: ".self::excerpt($message);
         }
 
         $blocks = ["## iconify/json {$this->version}"];
@@ -138,7 +142,7 @@ final class SyncReport
         $sections = [
             'Size warnings' => $sizeWarnings,
             'Failures' => $failures,
-            'Behind Packagist' => $this->lag === null ? [] : [$this->lag],
+            'Behind Packagist' => $this->lag === null ? [] : [self::excerpt($this->lag)],
         ];
 
         foreach ($sections as $title => $lines) {
@@ -148,6 +152,24 @@ final class SyncReport
         }
 
         return implode("\n\n", $blocks)."\n";
+    }
+
+    /**
+     * Shortens a message to its first non-empty line, cut to the excerpt length with an ellipsis.
+     */
+    private static function excerpt(string $message): string
+    {
+        foreach (preg_split('/\r\n|\n|\r/', $message) ?: [] as $line) {
+            $line = trim($line);
+
+            if ($line !== '') {
+                return mb_strlen($line) > self::EXCERPT_LENGTH
+                    ? mb_substr($line, 0, self::EXCERPT_LENGTH - 1).'…'
+                    : $line;
+            }
+        }
+
+        return '';
     }
 
     /**

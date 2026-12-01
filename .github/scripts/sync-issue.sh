@@ -3,6 +3,7 @@
 set -euo pipefail
 
 label="sync-failure"
+max_body=60000
 action="${1:?usage: sync-issue.sh open|close}"
 
 open_issue() {
@@ -17,6 +18,12 @@ case "$action" in
     body="Run: ${RUN_URL}"$'\n\n'"Failed step: ${failed:-unknown}"
     if [ -f build/sync-report.md ]; then
       body+=$'\n\n'"$(cat build/sync-report.md)"
+    fi
+
+    # GitHub rejects issue and comment bodies over 65,536 characters, and then no issue opens at all.
+    if [ "${#body}" -gt "$max_body" ]; then
+      suffix=$'\n\n'"… truncated; see the run: ${RUN_URL}"
+      body="${body:0:$((max_body - ${#suffix}))}${suffix}"
     fi
 
     number="$(open_issue)"

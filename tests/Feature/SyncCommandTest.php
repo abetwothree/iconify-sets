@@ -21,8 +21,8 @@ it('succeeds and writes the report and the step summary', function () {
 it('fails when a set fails', function () {
     File::deleteDirectory(tempPath('remotes/beta.git'));
 
-    $this->artisan('iconify-sets:sync')->assertFailed();
-    expect(file_get_contents(config('iconify-sets.report_path')))->toContain('`beta`');
+    $this->artisan('iconify-sets:sync')->expectsOutputToContain('Exit Code')->assertFailed();
+    expect(file_get_contents(config('iconify-sets.report_path')))->toContain('`beta`')->not->toContain('Exit Code');
 });
 
 it('fails and reports when the run itself throws', function () {

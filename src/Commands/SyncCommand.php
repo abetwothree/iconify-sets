@@ -25,6 +25,8 @@ class SyncCommand extends Command
 
     /**
      * Runs the sync, writes the report to a file and the Actions step summary, and fails when anything went wrong.
+     *
+     * The report shows failure excerpts, so the console also gets each failure's full message for the job log.
      */
     public function handle(SyncRunner $runner, IconifySource $source): int
     {
@@ -57,6 +59,10 @@ class SyncCommand extends Command
         $this->writeReport($markdown);
         $this->appendStepSummary($markdown);
         $this->line($markdown);
+
+        foreach ($report->failures as $prefix => $message) {
+            $this->error("{$prefix}: {$message}");
+        }
 
         return $report->failed() ? self::FAILURE : self::SUCCESS;
     }
