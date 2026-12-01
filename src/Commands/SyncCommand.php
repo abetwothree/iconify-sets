@@ -40,13 +40,6 @@ class SyncCommand extends Command
             return self::FAILURE;
         }
 
-        // A filter that parses to nothing must not silently widen into a full sync.
-        if (is_string($sets) && $prefixes === []) {
-            $this->error('No icon set prefixes given');
-
-            return self::FAILURE;
-        }
-
         try {
             $report = $runner->run(new SyncOptions((bool) $this->option('dry-run'), $prefixes));
         } catch (Throwable $e) {

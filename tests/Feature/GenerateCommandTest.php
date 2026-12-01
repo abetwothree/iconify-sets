@@ -19,7 +19,11 @@ it('rejects invalid and unknown prefixes by name', function (string $sets, strin
         ->expectsOutputToContain($message)->assertFailed();
 
     expect(tempPath('out'))->not->toBeDirectory();
-})->with([['Alpha', 'Invalid icon set prefix: Alpha'], ['alpha,nope', 'Unknown icon set prefix: nope']]);
+})->with([
+    ['Alpha', 'Invalid icon set prefix: Alpha'],
+    ['alpha,nope', 'Unknown icon set prefix: nope'],
+    [' , ', 'No icon set prefixes given'],
+]);
 
 it('generates every set into the configured folder by default and lists skipped sets', function () {
     $this->artisan('iconify-sets:generate')
