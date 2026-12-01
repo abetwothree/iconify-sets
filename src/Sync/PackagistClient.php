@@ -24,15 +24,20 @@ final class PackagistClient
     ) {}
 
     /**
-     * Reads the newest stable release of a package from Packagist's minified Composer metadata.
+     * Reads every stable release of a package from Packagist's minified Composer metadata, newest version first.
+     *
+     * @return non-empty-list<Release>
+     *
+     * @throws RuntimeException When the package has no stable release.
      */
-    public function latestRelease(string $package): Release
+    public function stableReleases(string $package): array
     {
         $response = $this->request()->get("https://repo.packagist.org/p2/{$package}.json");
         $this->ensureSuccessful($response);
 
         $packages = $response->json("packages.{$package}");
         $previous = [];
+        $releases = [];
 
         foreach (is_array($packages) ? $packages : [] as $entry) {
             if (! is_array($entry)) {
@@ -44,11 +49,17 @@ final class PackagistClient
             $time = $previous['time'] ?? null;
 
             if (is_string($version) && is_string($time) && preg_match('/^\d+(\.\d+)*$/', $version) === 1) {
-                return new Release($version, CarbonImmutable::parse($time));
+                $releases[] = new Release($version, CarbonImmutable::parse($time));
             }
         }
 
-        throw new RuntimeException("No stable release found for {$package}.");
+        if ($releases === []) {
+            throw new RuntimeException("No stable release found for {$package}.");
+        }
+
+        usort($releases, static fn (Release $a, Release $b): int => version_compare($b->version, $a->version));
+
+        return $releases;
     }
 
     /**

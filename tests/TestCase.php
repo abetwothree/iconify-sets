@@ -13,11 +13,11 @@ use Orchestra\Testbench\TestCase as Orchestra;
 class TestCase extends Orchestra
 {
     /**
-     * The latest iconify/json release that the faked Packagist p2 endpoint reports; null makes it answer 500.
+     * The iconify/json releases that the faked Packagist p2 endpoint reports, newest first; null makes it answer 500.
      *
-     * @var array{string, string}|null Version and release time.
+     * @var list<array{string, string}>|null Version and release time of each release.
      */
-    public ?array $latestIconifyJson = null;
+    public ?array $iconifyJsonReleases = null;
 
     protected static string $tempRoot = '';
 

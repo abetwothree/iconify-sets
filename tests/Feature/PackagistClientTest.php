@@ -3,20 +3,24 @@
 declare(strict_types=1);
 
 use AbeTwoThree\IconifySets\Sync\PackagistClient;
+use AbeTwoThree\IconifySets\Sync\Release;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 
-it('finds the latest stable release in minified metadata', function () {
+it('lists the stable releases in minified metadata, newest first', function () {
     Http::fake(['repo.packagist.org/p2/iconify/json.json' => Http::response(['minified' => 'composer/2.0', 'packages' => ['iconify/json' => [
         ['name' => 'iconify/json', 'version' => '2.3.0-beta1', 'time' => '2026-11-30T00:00:00+00:00'],
+        ['version' => '2.2.998', 'time' => '2026-11-26T07:00:00+00:00'],
         ['version' => '2.2.999', 'time' => '2026-11-28T07:00:00+00:00'],
-        ['version' => '2.2.998'],
+        ['version' => '2.2.10'],
     ]]])]);
 
-    $release = (new PackagistClient('u', 't'))->latestRelease('iconify/json');
+    $releases = (new PackagistClient('u', 't'))->stableReleases('iconify/json');
 
-    expect($release->version)->toBe('2.2.999')->and($release->releasedAt->toIso8601String())->toBe('2026-11-28T07:00:00+00:00');
+    expect(array_map(fn (Release $release) => $release->version, $releases))->toBe(['2.2.999', '2.2.998', '2.2.10'])
+        ->and($releases[0]->releasedAt->toIso8601String())->toBe('2026-11-28T07:00:00+00:00')
+        ->and($releases[2]->releasedAt->toIso8601String())->toBe('2026-11-28T07:00:00+00:00');
 });
 
 it('removes keys marked __unset when expanding metadata', function () {
@@ -25,13 +29,13 @@ it('removes keys marked __unset when expanding metadata', function () {
         ['version' => '1.0.0', 'abandoned' => '__unset'],
     ]]])]);
 
-    expect((new PackagistClient('u', 't'))->latestRelease('iconify/json')->version)->toBe('2.0.0');
+    expect((new PackagistClient('u', 't'))->stableReleases('iconify/json'))->toHaveCount(2);
 });
 
 it('throws when no stable release exists', function () {
     Http::fake(['repo.packagist.org/*' => Http::response(['packages' => ['iconify/json' => [['version' => 'dev-main', 'time' => '2026-11-28T07:00:00+00:00']]]])]);
 
-    (new PackagistClient('u', 't'))->latestRelease('iconify/json');
+    (new PackagistClient('u', 't'))->stableReleases('iconify/json');
 })->throws(RuntimeException::class, 'stable release');
 
 it('creates and updates packages with a bearer token', function (string $method, string $endpoint) {

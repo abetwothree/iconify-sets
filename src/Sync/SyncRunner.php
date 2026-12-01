@@ -154,26 +154,36 @@ final class SyncRunner
     }
 
     /**
-     * Reports the run as behind when Packagist has had a newer iconify/json for longer than the lag threshold.
+     * Reports the run as behind when the first iconify/json release newer than the installed one is older than the
+     * lag threshold, so a constraint that blocks every newer release alerts even while upstream keeps releasing.
      *
      * A Packagist error fails the run without discarding it, so the published sets and saved manifest are kept.
      */
     private function checkLag(SyncReport $report, string $version): void
     {
         try {
-            $latest = $this->packagist->latestRelease('iconify/json');
+            $releases = $this->packagist->stableReleases('iconify/json');
         } catch (Throwable $e) {
             $report->fail('lag-check', "Could not check Packagist for newer iconify/json releases: {$e->getMessage()}");
 
             return;
         }
 
-        if (version_compare($latest->version, $version, '>')
-            && $latest->releasedAt->lessThanOrEqualTo(Carbon::now()->subDays($this->lagDays))) {
-            $report->behind(
-                "iconify/json {$latest->version} was released {$latest->releasedAt->toDateString()}, but {$version} is installed",
-            );
+        // Newest first, so the last newer release is the first one published after the installed version.
+        $newer = array_values(array_filter(
+            $releases,
+            static fn (Release $release): bool => version_compare($release->version, $version, '>'),
+        ));
+        $first = $newer[count($newer) - 1] ?? null;
+
+        if ($first === null || $first->releasedAt->greaterThan(Carbon::now()->subDays($this->lagDays))) {
+            return;
         }
+
+        $message = "iconify/json {$first->version} was released {$first->releasedAt->toDateString()}, "
+            ."but {$version} is installed";
+
+        $report->behind($first === $newer[0] ? $message : "{$message}; the newest is {$newer[0]->version}");
     }
 
     /**

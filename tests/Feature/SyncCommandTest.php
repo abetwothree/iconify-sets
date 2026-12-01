@@ -36,7 +36,7 @@ it('fails and reports when the run itself throws', function () {
 
 it('still tells the workflow to commit the saved manifest when the lag check fails', function () {
     putenv('GITHUB_OUTPUT='.($output = tempPath('github-output')));
-    $this->latestIconifyJson = null;
+    $this->iconifyJsonReleases = null;
 
     $this->artisan('iconify-sets:sync')->assertFailed();
 

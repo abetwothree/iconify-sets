@@ -226,7 +226,7 @@ function seedRemote(string $prefix, array $files, string $tag): string
 /**
  * Prepares a sync over the fixture source, with empty remotes, frozen time, and faked GitHub and Packagist APIs.
  *
- * The p2 fake reads `$test->latestIconifyJson` on each request, since a second fake for the same URL never wins.
+ * The p2 fake reads `$test->iconifyJsonReleases` on each request, since a second fake for the same URL never wins.
  */
 function setUpSync(TestCase $test): void
 {
@@ -238,18 +238,19 @@ function setUpSync(TestCase $test): void
 
     Sleep::fake();
     $test->travelTo('2026-12-01');
-    $test->latestIconifyJson = ['2.2.999', '2026-11-28T00:00:00+00:00'];
+    $test->iconifyJsonReleases = [['2.2.999', '2026-11-28T00:00:00+00:00']];
 
     Http::fake([
         'api.github.com/repos/abetwothree/iconify-sets/issues*' => fn (Request $request) => $request->method() === 'GET'
             ? Http::response([])
             : Http::response([], 201),
         'api.github.com/repos/iconify-set/*' => Http::response([]),
-        'repo.packagist.org/p2/iconify/json.json' => fn () => $test->latestIconifyJson === null
+        'repo.packagist.org/p2/iconify/json.json' => fn () => $test->iconifyJsonReleases === null
             ? Http::response([], 500)
-            : Http::response(['packages' => ['iconify/json' => [
-                ['version' => $test->latestIconifyJson[0], 'time' => $test->latestIconifyJson[1]],
-            ]]]),
+            : Http::response(['packages' => ['iconify/json' => array_map(
+                static fn (array $release): array => ['version' => $release[0], 'time' => $release[1]],
+                $test->iconifyJsonReleases,
+            )]]),
     ]);
     fakePackagist(exists: true);
 }

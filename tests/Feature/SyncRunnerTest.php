@@ -25,7 +25,7 @@ it('releases every set on the first full run and saves the manifest', function (
 it('does nothing when the installed version is already synced', function () {
     runSync();
     File::deleteDirectory(config('iconify-sets.output_path'));
-    $this->latestIconifyJson = ['2.3.0', '2026-11-27T00:00:00+00:00'];
+    $this->iconifyJsonReleases = [['2.3.0', '2026-11-27T00:00:00+00:00']];
     $report = runSync();
 
     expect($report->noop)->toBeTrue()->and($report->outcomes)->toBe([])->and(config('iconify-sets.output_path'))->not->toBeDirectory()
@@ -94,7 +94,7 @@ it('writes nothing on dry and filtered runs', function (array $options) {
 })->with([[['dryRun' => true]], [['sets' => ['alpha']]]]);
 
 it('reports a run more than three days behind Packagist', function (string $releasedAt, bool $behind) {
-    $this->latestIconifyJson = ['2.3.0', $releasedAt];
+    $this->iconifyJsonReleases = [['2.3.0', $releasedAt]];
 
     $report = runSync();
 
@@ -103,8 +103,23 @@ it('reports a run more than three days behind Packagist', function (string $rele
         ->and($report->manifestSaved)->toBeTrue();
 })->with([['2026-11-27T00:00:00+00:00', true], ['2026-11-29T00:00:00+00:00', false]]);
 
+it('measures the lag from the first release newer than the installed one', function () {
+    // A ^2.2 constraint blocking 3.x while upstream keeps releasing: the newest is always fresh, the first is not.
+    $this->iconifyJsonReleases = [
+        ['3.0.2', '2026-11-30T00:00:00+00:00'],
+        ['3.0.1', '2026-11-28T00:00:00+00:00'],
+        ['3.0.0', '2026-11-26T00:00:00+00:00'],
+        ['2.2.999', '2026-11-20T00:00:00+00:00'],
+    ];
+
+    $report = runSync();
+
+    expect($report->lag)->toBe('iconify/json 3.0.0 was released 2026-11-26, but 2.2.999 is installed; the newest is 3.0.2')
+        ->and($report->failed())->toBeTrue();
+});
+
 it('keeps the run and its saved manifest when the lag check cannot reach Packagist', function () {
-    $this->latestIconifyJson = null;
+    $this->iconifyJsonReleases = null;
 
     $report = runSync();
 
