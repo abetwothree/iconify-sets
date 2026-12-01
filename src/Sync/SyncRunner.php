@@ -34,7 +34,8 @@ final class SyncRunner
      * Generates the sets, publishes the changed ones and reports what happened to each.
      *
      * Only a full run with no failed set saves the manifest, so any other run leaves its work to the next full run.
-     * An error in one set fails only that set; any other error propagates.
+     * An error in one set fails only that set, and a failed lag check fails the run but keeps its report; any other
+     * error propagates.
      */
     public function run(SyncOptions $options): SyncReport
     {
@@ -154,10 +155,18 @@ final class SyncRunner
 
     /**
      * Reports the run as behind when Packagist has had a newer iconify/json for longer than the lag threshold.
+     *
+     * A Packagist error fails the run without discarding it, so the published sets and saved manifest are kept.
      */
     private function checkLag(SyncReport $report, string $version): void
     {
-        $latest = $this->packagist->latestRelease('iconify/json');
+        try {
+            $latest = $this->packagist->latestRelease('iconify/json');
+        } catch (Throwable $e) {
+            $report->fail('lag-check', "Could not check Packagist for newer iconify/json releases: {$e->getMessage()}");
+
+            return;
+        }
 
         if (version_compare($latest->version, $version, '>')
             && $latest->releasedAt->lessThanOrEqualTo(Carbon::now()->subDays($this->lagDays))) {

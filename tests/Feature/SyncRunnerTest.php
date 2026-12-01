@@ -103,6 +103,19 @@ it('reports a run more than three days behind Packagist', function (string $rele
         ->and($report->manifestSaved)->toBeTrue();
 })->with([['2026-11-27T00:00:00+00:00', true], ['2026-11-29T00:00:00+00:00', false]]);
 
+it('keeps the run and its saved manifest when the lag check cannot reach Packagist', function () {
+    $this->latestIconifyJson = null;
+
+    $report = runSync();
+
+    expect($report->outcomes)->toHaveCount(3)
+        ->and($report->manifestSaved)->toBeTrue()
+        ->and(config('iconify-sets.manifest_path'))->toBeFile()
+        ->and($report->failed())->toBeTrue()
+        ->and($report->failures)->toHaveKey('lag-check')
+        ->and($report->failures['lag-check'])->toStartWith('Could not check Packagist for newer iconify/json releases:');
+});
+
 it('defers sets whose tag already exists and keeps their manifest entry', function () {
     seedRemote('alpha', ['README.md' => 'old'], '2.2.999');
     $report = runSync();

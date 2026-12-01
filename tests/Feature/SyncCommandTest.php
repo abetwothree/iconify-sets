@@ -28,10 +28,20 @@ it('fails when a set fails', function () {
 });
 
 it('fails and reports when the run itself throws', function () {
-    $this->latestIconifyJson = null;
+    putFile(config('iconify-sets.manifest_path'), '{not json');
     $this->artisan('iconify-sets:sync')->assertFailed();
 
     expect(file_get_contents(config('iconify-sets.report_path')))->toContain('`run`');
+});
+
+it('still tells the workflow to commit the saved manifest when the lag check fails', function () {
+    putenv('GITHUB_OUTPUT='.($output = tempPath('github-output')));
+    $this->latestIconifyJson = null;
+
+    $this->artisan('iconify-sets:sync')->assertFailed();
+
+    expect(file_get_contents($output))->toBe("manifest_saved=true\n")
+        ->and(file_get_contents(config('iconify-sets.report_path')))->toContain('`lag-check`')->toContain('`alpha`');
 });
 
 it('passes dry-run and trimmed sets to the runner', function () {
