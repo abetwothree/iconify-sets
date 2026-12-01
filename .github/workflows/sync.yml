@@ -68,6 +68,16 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add sets-manifest.json composer.lock
           git diff --cached --quiet || { git commit -m "Sync iconify/json $(jq -r .iconify_json sets-manifest.json)" && git push; }
+      - id: heartbeat
+        name: Ping the heartbeat
+        if: success()
+        env: { HEARTBEAT_URL: '${{ secrets.HEARTBEAT_URL }}' }
+        run: curl -fsS -m 10 --retry 5 "$HEARTBEAT_URL"
+      - id: heartbeat-failure
+        name: Ping the heartbeat failure
+        if: failure() || cancelled()
+        env: { HEARTBEAT_URL: '${{ secrets.HEARTBEAT_URL }}' }
+        run: curl -fsS -m 10 --retry 5 "$HEARTBEAT_URL/fail"
       - name: Close the failure issue
         if: success() && !inputs.dry_run && !inputs.sets
         continue-on-error: true
@@ -87,12 +97,19 @@ jobs:
             Authenticate git for the set repositories=${{ steps.git-auth.outcome }}
             Sync=${{ steps.sync.outcome }}
             Commit the manifest and lock file=${{ steps.commit.outcome }}
-        run: .github/scripts/sync-issue.sh open
-      - name: Ping the heartbeat
-        if: success()
-        env: { HEARTBEAT_URL: '${{ secrets.HEARTBEAT_URL }}' }
-        run: curl -fsS -m 10 --retry 5 "$HEARTBEAT_URL"
-      - name: Ping the heartbeat failure
-        if: failure() || cancelled()
-        env: { HEARTBEAT_URL: '${{ secrets.HEARTBEAT_URL }}' }
-        run: curl -fsS -m 10 --retry 5 "$HEARTBEAT_URL/fail"
+            Ping the heartbeat=${{ steps.heartbeat.outcome }}
+            Ping the heartbeat failure=${{ steps.heartbeat-failure.outcome }}
+        run: |
+          if [ -x .github/scripts/sync-issue.sh ]; then
+            exec .github/scripts/sync-issue.sh open
+          fi
+          # Checkout failed, so the script is missing: report without it.
+          repo=(--repo "$GITHUB_REPOSITORY")
+          gh label create sync-failure "${repo[@]}" --color B60205 --description "The scheduled icon set sync failed" --force
+          body="Run: ${RUN_URL}"$'\n\n'"The repository could not be checked out, so the full report is missing."
+          number="$(gh issue list "${repo[@]}" --label sync-failure --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$number" ]; then
+            gh issue comment "$number" "${repo[@]}" --body "$body"
+          else
+            gh issue create "${repo[@]}" --title "Icon set sync is failing" --label sync-failure --body "$body"
+          fi
