@@ -1,0 +1,29 @@
+<?php
+
+declare(strict_types=1);
+
+use AbeTwoThree\IconifySets\Source\IconifySource;
+
+beforeEach(function () {
+    $this->app->instance(IconifySource::class, fixtureSource());
+});
+
+it('generates the selected sets, trimming the input', function () {
+    $this->artisan('iconify-sets:generate', ['--sets' => ' alpha , beta ', '--output' => tempPath('out')])->assertSuccessful();
+
+    expect(tempPath('out/alpha/src/Alpha.php'))->toBeFile()->and(tempPath('out/hidden-set'))->not->toBeDirectory();
+});
+
+it('rejects invalid and unknown prefixes by name', function (string $sets, string $message) {
+    $this->artisan('iconify-sets:generate', ['--sets' => $sets, '--output' => tempPath('out')])
+        ->expectsOutputToContain($message)->assertFailed();
+
+    expect(tempPath('out'))->not->toBeDirectory();
+})->with([['Alpha', 'Invalid icon set prefix: Alpha'], ['alpha,nope', 'Unknown icon set prefix: nope']]);
+
+it('generates every set into the configured folder by default and lists skipped sets', function () {
+    $this->artisan('iconify-sets:generate')
+        ->expectsOutputToContain('empty → skipped (no icons)')->assertSuccessful();
+
+    expect(tempPath('sets/hidden-set'))->toBeDirectory();
+});

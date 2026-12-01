@@ -110,3 +110,19 @@ function writeSetFile(string $path, string $prefix, array $icons, array $hidden 
         'height' => 24,
     ], JSON_THROW_ON_ERROR));
 }
+
+/**
+ * Writes a minimal iconify/json package with one one-icon set per prefix and returns a source over it.
+ *
+ * @param  list<string>  $prefixes
+ */
+function writeSource(string $dir, array $prefixes): IconifySource
+{
+    foreach ($prefixes as $prefix) {
+        writeSetFile("{$dir}/json/{$prefix}.json", $prefix, ['icon']);
+    }
+
+    putFile("{$dir}/collections.json", json_encode(array_fill_keys($prefixes, new stdClass), JSON_THROW_ON_ERROR));
+
+    return new IconifySource($dir, '2.2.999');
+}
