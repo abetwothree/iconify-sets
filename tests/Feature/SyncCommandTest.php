@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
+
+beforeEach(fn () => setUpSync($this));
+
+it('succeeds and writes the report and the step summary', function () {
+    putenv('GITHUB_STEP_SUMMARY='.($summary = tempPath('summary.md')));
+
+    $this->artisan('iconify-sets:sync')->assertSuccessful();
+
+    expect(file_get_contents(config('iconify-sets.report_path')))->toContain('## iconify/json 2.2.999')
+        ->and(file_get_contents($summary))->toContain('## iconify/json 2.2.999');
+    putenv('GITHUB_STEP_SUMMARY');
+});
+
+it('fails when a set fails', function () {
+    File::deleteDirectory(tempPath('remotes/beta.git'));
+
+    $this->artisan('iconify-sets:sync')->assertFailed();
+    expect(file_get_contents(config('iconify-sets.report_path')))->toContain('`beta`');
+});
+
+it('fails and reports when the run itself throws', function () {
+    $this->latestIconifyJson = null;
+    $this->artisan('iconify-sets:sync')->assertFailed();
+
+    expect(file_get_contents(config('iconify-sets.report_path')))->toContain('`run`');
+});
+
+it('passes dry-run and trimmed sets to the runner', function () {
+    $this->artisan('iconify-sets:sync', ['--dry-run' => true, '--sets' => ' alpha '])->assertSuccessful();
+
+    expect(config('iconify-sets.manifest_path'))->not->toBeFile();
+    Http::assertNotSent(fn (Request $r) => $r->method() === 'POST');
+});
+
+it('rejects an invalid prefix before syncing', function () {
+    $this->artisan('iconify-sets:sync', ['--sets' => 'Not Valid'])->expectsOutputToContain('Invalid icon set prefix')->assertFailed();
+
+    Http::assertNothingSent();
+});
+
+it('rejects an empty sets list instead of running a full sync', function () {
+    $this->artisan('iconify-sets:sync', ['--sets' => ' , '])->expectsOutputToContain('No icon set prefixes given')->assertFailed();
+
+    Http::assertNothingSent();
+});

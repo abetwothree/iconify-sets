@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AbeTwoThree\IconifySets;
 
 use AbeTwoThree\IconifySets\Commands\GenerateCommand;
+use AbeTwoThree\IconifySets\Commands\SyncCommand;
 use AbeTwoThree\IconifySets\Sets\Generator;
 use AbeTwoThree\IconifySets\Source\IconifySource;
 use AbeTwoThree\IconifySets\Sync\ContentHasher;
@@ -30,7 +31,8 @@ class IconifySetsServiceProvider extends PackageServiceProvider
             ->name('iconify-sets')
             ->hasConfigFile()
             ->hasViews()
-            ->hasCommand(GenerateCommand::class);
+            ->hasCommand(GenerateCommand::class)
+            ->hasCommand(SyncCommand::class);
     }
 
     /**
