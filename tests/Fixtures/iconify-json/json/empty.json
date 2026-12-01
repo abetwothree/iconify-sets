@@ -1,0 +1,17 @@
+{
+	"prefix": "empty",
+	"info": {
+		"name": "Empty",
+		"total": 0,
+		"author": {
+			"name": "Empty Author"
+		},
+		"license": {
+			"title": "MIT"
+		}
+	},
+	"lastModified": 1700000000,
+	"icons": {},
+	"width": 24,
+	"height": 24
+}

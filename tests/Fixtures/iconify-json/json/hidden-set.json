@@ -1,0 +1,28 @@
+{
+	"prefix": "hidden-set",
+	"info": {
+		"name": "Hidden Set",
+		"total": 1,
+		"author": {
+			"name": "Hidden Author"
+		},
+		"license": {
+			"title": "MIT",
+			"spdx": "MIT"
+		},
+		"samples": [
+			"star"
+		],
+		"height": 24,
+		"palette": false,
+		"hidden": true
+	},
+	"lastModified": 1700000000,
+	"icons": {
+		"star": {
+			"body": "<path fill=\"currentColor\" d=\"M12 2l3 7h7l-6 4 2 7-6-4-6 4 2-7-6-4h7z\"/>"
+		}
+	},
+	"width": 24,
+	"height": 24
+}

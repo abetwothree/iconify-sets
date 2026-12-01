@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use AbeTwoThree\IconifySets\Source\IconifySource;
 use AbeTwoThree\IconifySets\Tests\TestCase;
 
 uses(TestCase::class)->in(__DIR__);
@@ -34,4 +35,12 @@ function putFile(string $path, string $contents): void
     }
 
     file_put_contents($path, $contents);
+}
+
+/**
+ * Builds an IconifySource over the fixture iconify/json package.
+ */
+function fixtureSource(): IconifySource
+{
+    return new IconifySource(fixturePath('iconify-json'), '2.2.999');
 }

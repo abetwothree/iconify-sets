@@ -1,0 +1,27 @@
+{
+	"prefix": "beta",
+	"info": {
+		"name": "Beta",
+		"total": 1,
+		"author": {
+			"name": "Beta Author"
+		},
+		"license": {
+			"title": "Custom License"
+		},
+		"samples": [
+			"arrow"
+		],
+		"palette": true
+	},
+	"lastModified": 1700000000,
+	"icons": {
+		"arrow": {
+			"body": "<path fill=\"currentColor\" d=\"M1 10h18\"/>"
+		}
+	},
+	"left": -2,
+	"top": -2,
+	"width": 20,
+	"height": 20
+}

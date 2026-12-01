@@ -1,0 +1,25 @@
+<?php
+
+declare(strict_types=1);
+
+use AbeTwoThree\IconifySets\Source\IconifySource;
+use Composer\InstalledVersions;
+
+it('reads the fixture package', function () {
+    $source = fixtureSource();
+
+    expect($source->version())->toBe('2.2.999')
+        ->and($source->prefixes())->toBe(['alpha', 'beta', 'empty', 'hidden-set'])
+        ->and($source->listedPrefixes())->toBe(['alpha', 'hidden-set'])
+        ->and($source->setPath('beta'))->toBe(fixturePath('iconify-json/json/beta.json'));
+});
+
+it('rejects an unknown prefix', fn () => fixtureSource()->setPath('nope'))
+    ->throws(InvalidArgumentException::class, 'nope');
+
+it('finds the installed iconify/json', function () {
+    $source = IconifySource::installed();
+
+    expect($source->version())->toBe(InstalledVersions::getPrettyVersion('iconify/json'))
+        ->and($source->prefixes())->toContain('mdi', 'fluent-emoji', 'bubbles');
+});
