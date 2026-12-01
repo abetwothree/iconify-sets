@@ -61,7 +61,7 @@ vendor/bin/testbench iconify-sets:generate --sets=mdi,fluent-emoji
 ## Alerts
 
 - **`sync-failure` issue.** A run failed or is more than 3 days behind Packagist. The issue links the run and lists the
-  failed step and sets. Fix the cause and re-run the workflow. The next successful run closes the issue.
+  failed step and sets. Fix the cause and re-run the workflow. The next successful full run closes the issue.
 - **`set-removed` issue.** Iconify dropped a set. Its repository and versions stay. Abandon the package on Packagist
   by hand, then close the issue.
 - **Size warnings.** The run summary lists files over 95 MiB, close to GitHub's 100 MiB file limit. `fluent-emoji` is
