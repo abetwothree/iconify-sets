@@ -23,7 +23,8 @@ final class SetPublisher
     /**
      * Makes a set's repository and Packagist package match the generated set, or reports what it would do.
      *
-     * A set already pushed still notifies Packagist, so a rerun after a failed notification finishes the job.
+     * A set already pushed, or deferred behind an existing tag, still notifies Packagist, so a rerun after a failed
+     * notification finishes the job. Topics are set on every release, so a rerun also repairs them.
      */
     public function publish(GeneratedSet $set, string $version, bool $dryRun): PublishOutcome
     {
@@ -62,6 +63,10 @@ final class SetPublisher
             }
 
             if ($repository->remoteTagExists($version)) {
+                if (! $dryRun) {
+                    $this->notifyPackagist($package, $url);
+                }
+
                 return PublishOutcome::Deferred;
             }
 

@@ -86,7 +86,18 @@ it('defers a changed set whose tag already exists', function () {
     fakePackagist(exists: true);
 
     expect(app(SetPublisher::class)->publish($this->set, '2.2.999', false))->toBe(PublishOutcome::Deferred)
-        ->and(git($bare, 'rev-parse', 'main'))->toBe($before);
+        ->and(git($bare, 'rev-parse', 'main'))->toBe($before)
+        ->and(git($bare, 'rev-parse', '2.2.999'))->toBe($before);
+    Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/api/update-package') && $r['repository'] === 'https://github.com/iconify-set/alpha');
+});
+
+it('registers a deferred set that is missing from Packagist', function () {
+    seedRemote('alpha', ['README.md' => 'old'], '2.2.999');
+    fakeGitHub(exists: true);
+    fakePackagist(exists: false);
+
+    expect(app(SetPublisher::class)->publish($this->set, '2.2.999', false))->toBe(PublishOutcome::Deferred);
+    Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/api/create-package'));
 });
 
 it('changes nothing on a dry run', function (bool $exists, PublishOutcome $outcome) {
