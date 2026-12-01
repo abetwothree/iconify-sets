@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use AbeTwoThree\IconifySets\Sets\GeneratedSet;
+use AbeTwoThree\IconifySets\Sets\SetFolder;
 use AbeTwoThree\IconifySets\Sets\SetGenerator;
 use AbeTwoThree\IconifySets\Sets\UnmanagedFolderException;
 use Illuminate\Support\Facades\File;
@@ -75,6 +76,22 @@ it('replaces an earlier generated set and reuses an empty folder', function () {
     expect(generateFixture('alpha'))->not->toBeNull()
         ->and(tempPath('sets/alpha/stale.txt'))->not->toBeFile()
         ->and(generateFixture('beta', false))->not->toBeNull();
+});
+
+it('replaces its marker composer.json with the final one', function () {
+    generateFixture('alpha');
+
+    expect(json_decode((string) file_get_contents(tempPath('sets/alpha/composer.json')), true))
+        ->toHaveKey('name', 'iconify-set/alpha')->toHaveKey('type', 'iconify-set');
+});
+
+it('takes over a folder an interrupted run left with only a marker and partial files', function () {
+    putFile(tempPath('sets/alpha/composer.json'), '{"type": "iconify-set"}');
+    putFile(tempPath('sets/alpha/icons.json'), '{"prefix": "al');
+
+    expect(SetFolder::isReplaceable(tempPath('sets/alpha')))->toBeTrue()
+        ->and(generateFixture('alpha'))->not->toBeNull()
+        ->and(json_decode((string) file_get_contents(tempPath('sets/alpha/icons.json')), true))->toBeArray();
 });
 
 it('removes its partial output when generation fails after it took the folder', function () {

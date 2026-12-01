@@ -47,6 +47,8 @@ final class SetGenerator
         $files->deleteDirectory($outputDir);
 
         try {
+            $this->claim($outputDir);
+
             return $this->build($setFile, $outputDir, $listed, $files);
         } catch (Throwable $e) {
             // Ownership was accepted above, so the partial output is ours to remove.
@@ -126,6 +128,20 @@ final class SetGenerator
         self::put("{$outputDir}/README.md", $this->readme($data, $className, $cases, $deprecated, $listed, $present));
 
         return new GeneratedSet($data->prefix, $data->info['name'], $className, $outputDir, count($cases), $deprecated);
+    }
+
+    /**
+     * Recreates the output folder holding a marker composer.json, so an interrupted run leaves a replaceable folder.
+     *
+     * @throws RuntimeException When the folder or the marker cannot be written.
+     */
+    private function claim(string $outputDir): void
+    {
+        if (! @mkdir($outputDir, 0755, true) && ! is_dir($outputDir)) {
+            throw new RuntimeException("Unable to create {$outputDir}.");
+        }
+
+        self::put("{$outputDir}/composer.json", json_encode(['type' => 'iconify-set'], self::COMPOSER_FLAGS)."\n");
     }
 
     /**
