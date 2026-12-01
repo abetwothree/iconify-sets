@@ -1,10 +1,10 @@
-includes:
-    - phpstan-baseline.neon
-
 parameters:
-    level: 5
+    level: 10
     paths:
         - src
         - config
-        - database
     tmpDir: build/phpstan
+    ignoreErrors:
+        -
+            identifier: larastan.noEnvCallsOutsideOfConfig
+            path: config/*

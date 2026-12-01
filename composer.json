@@ -1,12 +1,13 @@
 {
-    "name": "iconify-set/reserved",
-    "description": "Iconify JSON collection splitter",
+    "name": "abetwothree/iconify-sets",
+    "description": "Splits iconify/json into one Composer package per icon set",
     "keywords": [
-        "iconify-set",
+        "iconify",
+        "icons",
         "laravel",
-        "reserved"
+        "composer"
     ],
-    "homepage": "https://github.com/iconify-set/reserved",
+    "homepage": "https://github.com/abetwothree/iconify-sets",
     "license": "MIT",
     "authors": [
         {
@@ -18,7 +19,7 @@
     "require": {
         "php": "^8.4",
         "iconify/json": "^2.2",
-        "illuminate/contracts": "^13.0",
+        "laravel/framework": "^13.0",
         "pcrov/jsonreader": "^1.0",
         "spatie/laravel-package-tools": "^1.16"
     },
@@ -36,14 +37,12 @@
     },
     "autoload": {
         "psr-4": {
-            "IconifySet\\Reserved\\": "src/",
-            "IconifySet\\Reserved\\Database\\Factories\\": "database/factories/"
+            "AbeTwoThree\\IconifySets\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "IconifySet\\Reserved\\Tests\\": "tests/",
-            "Workbench\\App\\": "workbench/app/"
+            "AbeTwoThree\\IconifySets\\Tests\\": "tests/"
         }
     },
     "scripts": {
@@ -53,21 +52,15 @@
         ],
         "prepare": "@php vendor/bin/testbench package:discover --ansi",
         "analyse": "vendor/bin/phpstan analyse --verbose --ansi --memory-limit=-1",
-        "test": "php -d memory_limit=-1 vendor/bin/pest --parallel --tia --passthru-php=\"'-d' 'memory_limit=-1'\"",
-        "test-cov": "export XDEBUG_MODE=coverage && php -d memory_limit=-1 vendor/bin/pest --parallel --tia --coverage --coverage-clover coverage.xml --passthru-php=\"'-d' 'memory_limit=-1'\"",
+        "test": "php -d memory_limit=-1 vendor/bin/pest --parallel --passthru-php=\"'-d' 'memory_limit=-1'\"",
+        "test-cov": "export XDEBUG_MODE=coverage && php -d memory_limit=-1 vendor/bin/pest --parallel --coverage --coverage-clover coverage.xml --passthru-php=\"'-d' 'memory_limit=-1'\"",
         "test-coverage": "vendor/bin/pest --coverage",
         "format": "vendor/bin/pint",
         "lint": [
             "@php vendor/bin/pint --ansi",
             "@php vendor/bin/phpstan analyse --verbose --ansi --memory-limit=-1"
         ],
-        "clear": "@php vendor/bin/testbench package:purge-skeleton --ansi",
-        "build": "@php vendor/bin/testbench workbench:build --ansi",
-        "serve": [
-            "Composer\\Config::disableProcessTimeout",
-            "@build",
-            "@php vendor/bin/testbench serve --ansi"
-        ]
+        "clear": "@php vendor/bin/testbench package:purge-skeleton --ansi"
     },
     "config": {
         "sort-packages": true,
@@ -79,11 +72,8 @@
     "extra": {
         "laravel": {
             "providers": [
-                "IconifySet\\Reserved\\ReservedServiceProvider"
-            ],
-            "aliases": {
-                "Reserved": "IconifySet\\Reserved\\Facades\\Reserved"
-            }
+                "AbeTwoThree\\IconifySets\\IconifySetsServiceProvider"
+            ]
         }
     },
     "minimum-stability": "dev",

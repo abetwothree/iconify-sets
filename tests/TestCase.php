@@ -2,38 +2,67 @@
 
 declare(strict_types=1);
 
-namespace IconifySet\Reserved\Tests;
+namespace AbeTwoThree\IconifySets\Tests;
 
-use IconifySet\Reserved\ReservedServiceProvider;
-use Illuminate\Database\Eloquent\Factories\Factory;
+use AbeTwoThree\IconifySets\IconifySetsServiceProvider;
+use Illuminate\Filesystem\Filesystem;
+use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\Http;
 use Orchestra\Testbench\TestCase as Orchestra;
 
 class TestCase extends Orchestra
 {
+    protected static string $tempRoot = '';
+
     protected function setUp(): void
     {
+        self::$tempRoot = sys_get_temp_dir().'/iconify-sets-'.getmypid().'-'.uniqid();
+        mkdir(self::$tempRoot, 0777, true);
+
         parent::setUp();
 
-        Factory::guessFactoryNamesUsing(
-            fn (string $modelName) => 'IconifySet\\Reserved\\Database\\Factories\\'.class_basename($modelName).'Factory'
-        );
+        Http::preventStrayRequests();
+        putenv('GITHUB_STEP_SUMMARY');
     }
 
-    public function getEnvironmentSetUp($app)
+    protected function tearDown(): void
     {
-        config()->set('database.default', 'testing');
+        parent::tearDown();
 
-        /*
-         foreach (\Illuminate\Support\Facades\File::allFiles(__DIR__ . '/../database/migrations') as $migration) {
-            (include $migration->getRealPath())->up();
-         }
-         */
+        (new Filesystem)->deleteDirectory(self::$tempRoot);
     }
 
-    protected function getPackageProviders($app)
+    /**
+     * Returns the temp root of the test that is currently running.
+     */
+    public static function currentTempRoot(): string
     {
-        return [
-            ReservedServiceProvider::class,
-        ];
+        return self::$tempRoot;
+    }
+
+    /**
+     * Points every configured path and remote at the per-test temp root.
+     *
+     * @param  Application  $app
+     */
+    protected function getEnvironmentSetUp($app): void
+    {
+        $app['config']->set('iconify-sets.output_path', tempPath('sets'));
+        $app['config']->set('iconify-sets.work_path', tempPath('repositories'));
+        $app['config']->set('iconify-sets.manifest_path', tempPath('sets-manifest.json'));
+        $app['config']->set('iconify-sets.report_path', tempPath('build/sync-report.md'));
+        $app['config']->set('iconify-sets.remote_url', 'file://'.tempPath('remotes').'/{prefix}.git');
+        $app['config']->set('iconify-sets.repository', 'abetwothree/iconify-sets');
+    }
+
+    /**
+     * Registers the package service provider.
+     *
+     * @param  Application  $app
+     * @return list<class-string>
+     */
+    protected function getPackageProviders($app): array
+    {
+        return [IconifySetsServiceProvider::class];
     }
 }

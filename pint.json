@@ -2,7 +2,10 @@
     "preset": "laravel",
     "exclude": [
         "docs/superpowers",
-        "vendor"
+        "vendor",
+        "sets",
+        "build",
+        "tests/Fixtures"
     ],
     "rules": {
         "declare_strict_types": true,

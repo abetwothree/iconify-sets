@@ -21,3 +21,5 @@ updates:
       - "dependencies"
     cooldown:
       default-days: 1
+    ignore:
+      - dependency-name: "iconify/json"
