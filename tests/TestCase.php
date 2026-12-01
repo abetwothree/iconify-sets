@@ -1,10 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace IconifySet\Reserved\Tests;
 
+use IconifySet\Reserved\ReservedServiceProvider;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Orchestra\Testbench\TestCase as Orchestra;
-use IconifySet\Reserved\ReservedServiceProvider;
 
 class TestCase extends Orchestra
 {
@@ -17,13 +19,6 @@ class TestCase extends Orchestra
         );
     }
 
-    protected function getPackageProviders($app)
-    {
-        return [
-            ReservedServiceProvider::class,
-        ];
-    }
-
     public function getEnvironmentSetUp($app)
     {
         config()->set('database.default', 'testing');
@@ -33,5 +28,12 @@ class TestCase extends Orchestra
             (include $migration->getRealPath())->up();
          }
          */
+    }
+
+    protected function getPackageProviders($app)
+    {
+        return [
+            ReservedServiceProvider::class,
+        ];
     }
 }

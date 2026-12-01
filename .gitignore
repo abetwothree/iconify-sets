@@ -1,6 +1,7 @@
 # Composer Related
-composer.lock
 /vendor
+.agents
+.claude
 
 # Frontend Assets
 /node_modules
@@ -8,6 +9,7 @@ composer.lock
 # Logs
 npm-debug.log
 yarn-error.log
+skills-lock.json
 
 # Caches
 .phpunit.cache
@@ -23,6 +25,7 @@ _ide_helper_models.php
 /.idea
 /.fleet
 /.vscode
+/.DS_Store
 
 # Misc
 phpunit.xml
@@ -30,3 +33,4 @@ phpstan.neon
 testbench.yaml
 /docs
 /coverage
+/sets
