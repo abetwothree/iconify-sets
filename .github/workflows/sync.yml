@@ -21,21 +21,28 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
-      - uses: actions/checkout@v7
-      - uses: shivammathur/setup-php@v2
+      - id: checkout
+        name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: setup-php
+        name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with: { php-version: '8.5', ini-values: memory_limit=-1, coverage: none }
       - id: install
-        uses: ramsey/composer-install@v4
+        name: Install dependencies
+        uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
       - id: update
         name: Update iconify/json
         run: composer update iconify/json --no-interaction --no-progress
       - id: app-token
-        uses: actions/create-github-app-token@v3
+        name: Create GitHub App token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.ICONIFY_SETS_APP_CLIENT_ID }}
           private-key: ${{ secrets.ICONIFY_SETS_APP_PRIVATE_KEY }}
           owner: iconify-set
-      - name: Authenticate git for the set repositories
+      - id: git-auth
+        name: Authenticate git for the set repositories
         env: { TOKEN: '${{ steps.app-token.outputs.token }}' }
         run: git config --global url."https://x-access-token:${TOKEN}@github.com/iconify-set/".insteadOf "https://github.com/iconify-set/"
       - id: sync
@@ -52,27 +59,32 @@ jobs:
           if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           if [ -n "$SETS" ]; then args+=("--sets=$SETS"); fi
           vendor/bin/testbench iconify-sets:sync "${args[@]}"
+      # The sync saves the manifest only after every set succeeded, but may still fail afterwards on the lag check.
       - id: commit
         name: Commit the manifest and lock file
-        if: success() && !inputs.dry_run && !inputs.sets
+        if: ${{ !cancelled() && steps.sync.outputs.manifest_saved == 'true' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add sets-manifest.json composer.lock
           git diff --cached --quiet || { git commit -m "Sync iconify/json $(jq -r .iconify_json sets-manifest.json)" && git push; }
       - name: Close the failure issue
-        if: success()
+        if: success() && !inputs.dry_run && !inputs.sets
+        continue-on-error: true
         env: { GH_TOKEN: '${{ github.token }}', RUN_URL: '${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}' }
         run: .github/scripts/sync-issue.sh close
       - name: Open or update the failure issue
-        if: failure()
+        if: failure() || cancelled()
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           OUTCOMES: |
+            Check out=${{ steps.checkout.outcome }}
+            Set up PHP=${{ steps.setup-php.outcome }}
             Install dependencies=${{ steps.install.outcome }}
             Update iconify/json=${{ steps.update.outcome }}
             Create GitHub App token=${{ steps.app-token.outcome }}
+            Authenticate git for the set repositories=${{ steps.git-auth.outcome }}
             Sync=${{ steps.sync.outcome }}
             Commit the manifest and lock file=${{ steps.commit.outcome }}
         run: .github/scripts/sync-issue.sh open
@@ -81,6 +93,6 @@ jobs:
         env: { HEARTBEAT_URL: '${{ secrets.HEARTBEAT_URL }}' }
         run: curl -fsS -m 10 --retry 5 "$HEARTBEAT_URL"
       - name: Ping the heartbeat failure
-        if: failure()
+        if: failure() || cancelled()
         env: { HEARTBEAT_URL: '${{ secrets.HEARTBEAT_URL }}' }
         run: curl -fsS -m 10 --retry 5 "$HEARTBEAT_URL/fail"
