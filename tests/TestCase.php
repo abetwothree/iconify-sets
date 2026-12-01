@@ -19,6 +19,11 @@ class TestCase extends Orchestra
      */
     public ?array $iconifyJsonReleases = null;
 
+    /**
+     * Whether the faked issues endpoint of this repository answers 403.
+     */
+    public bool $issuesFail = false;
+
     protected static string $tempRoot = '';
 
     /**

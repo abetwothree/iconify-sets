@@ -84,6 +84,16 @@ it('opens one removed-set issue and marks the set removed', function () {
     Http::assertSent(fn (Request $r) => $r->method() === 'POST' && ($r['title'] ?? null) === 'Icon set removed: gone' && $r['labels'] === ['set-removed']);
 });
 
+it('records a failed removed-set issue and keeps syncing the other sets', function () {
+    (new Manifest('2.2.998', ['gone' => new ManifestEntry('h', '2.2.100')]))->save($path = config('iconify-sets.manifest_path'));
+    $this->issuesFail = true;
+    $report = runSync();
+
+    expect($report->removed)->toBe([])->and($report->failures)->toHaveKey('gone')
+        ->and($report->outcomes)->toHaveKey('alpha')->and($report->manifestSaved)->toBeFalse()
+        ->and(Manifest::load($path)->entry('gone')->removed)->toBeFalse();
+});
+
 it('writes nothing on dry and filtered runs', function (array $options) {
     (new Manifest('2.2.999', ['gone' => new ManifestEntry('h', '2.2.100')]))->save($path = config('iconify-sets.manifest_path'));
     $before = file_get_contents($path);

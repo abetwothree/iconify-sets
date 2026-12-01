@@ -226,7 +226,7 @@ function seedRemote(string $prefix, array $files, string $tag): string
 /**
  * Prepares a sync over the fixture source, with empty remotes, frozen time, and faked GitHub and Packagist APIs.
  *
- * The p2 fake reads `$test->iconifyJsonReleases` on each request, since a second fake for the same URL never wins.
+ * The p2 and issues fakes read `$test->iconifyJsonReleases` and `$test->issuesFail` on each request, since a second fake for the same URL never wins.
  */
 function setUpSync(TestCase $test): void
 {
@@ -239,11 +239,14 @@ function setUpSync(TestCase $test): void
     Sleep::fake();
     $test->travelTo('2026-12-01');
     $test->iconifyJsonReleases = [['2.2.999', '2026-11-28T00:00:00+00:00']];
+    $test->issuesFail = false;
 
     Http::fake([
-        'api.github.com/repos/abetwothree/iconify-sets/issues*' => fn (Request $request) => $request->method() === 'GET'
-            ? Http::response([])
-            : Http::response([], 201),
+        'api.github.com/repos/abetwothree/iconify-sets/issues*' => fn (Request $request) => match (true) {
+            $test->issuesFail => Http::response(['message' => 'down'], 403),
+            $request->method() === 'GET' => Http::response([]),
+            default => Http::response([], 201),
+        },
         'api.github.com/repos/iconify-set/*' => Http::response([]),
         'repo.packagist.org/p2/iconify/json.json' => fn () => $test->iconifyJsonReleases === null
             ? Http::response([], 500)

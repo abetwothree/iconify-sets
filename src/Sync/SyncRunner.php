@@ -81,6 +81,8 @@ final class SyncRunner
 
     /**
      * Opens one issue for each set Iconify removed and marks it removed, so it alerts only once.
+     *
+     * A set whose issue cannot be opened is reported as failed and the other sets carry on.
      */
     private function markRemovedSets(Manifest $manifest, SyncReport $report): Manifest
     {
@@ -94,12 +96,20 @@ final class SyncRunner
                 continue;
             }
 
-            $this->github->ensureIssue(
-                $this->repository,
-                "Icon set removed: {$prefix}",
-                $this->removedIssueBody($prefix, $entry->version),
-                'set-removed',
-            );
+            try {
+                $this->github->ensureIssue(
+                    $this->repository,
+                    "Icon set removed: {$prefix}",
+                    $this->removedIssueBody($prefix, $entry->version),
+                    'set-removed',
+                );
+            } catch (Throwable $e) {
+                // Left unmarked, so the next run retries the issue.
+                $report->fail($prefix, $e->getMessage());
+
+                continue;
+            }
+
             $manifest = $manifest->withSet($prefix, $entry->withRemoved());
             $report->markRemoved($prefix);
         }
