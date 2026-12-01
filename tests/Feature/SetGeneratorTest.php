@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use AbeTwoThree\IconifySets\Sets\GeneratedSet;
 use AbeTwoThree\IconifySets\Sets\SetGenerator;
+use AbeTwoThree\IconifySets\Sets\UnmanagedFolderException;
 use Illuminate\Support\Facades\File;
 
 /**
@@ -57,6 +58,23 @@ it('omits the license when the set has no SPDX identifier', function () {
 
 it('skips empty sets and leaves no folder', function () {
     expect(generateFixture('empty', false))->toBeNull()->and(tempPath('sets/empty'))->not->toBeDirectory();
+});
+
+it('refuses to replace a folder that is not a generated set', function () {
+    putFile(tempPath('sets/alpha/keep.txt'), 'keep');
+
+    expect(fn () => generateFixture('alpha'))->toThrow(UnmanagedFolderException::class, tempPath('sets/alpha'))
+        ->and(tempPath('sets/alpha/keep.txt'))->toBeFile();
+});
+
+it('replaces an earlier generated set and reuses an empty folder', function () {
+    generateFixture('alpha');
+    putFile(tempPath('sets/alpha/stale.txt'), 'stale');
+    mkdir(tempPath('sets/beta'), 0777, true);
+
+    expect(generateFixture('alpha'))->not->toBeNull()
+        ->and(tempPath('sets/alpha/stale.txt'))->not->toBeFile()
+        ->and(generateFixture('beta', false))->not->toBeNull();
 });
 
 it('fails when two icons map to one case name', function () {

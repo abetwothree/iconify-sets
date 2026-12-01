@@ -44,6 +44,17 @@ it('removes only set folders on a full run', function () {
         ->and(tempPath('out/alpha/src/Alpha.php'))->toBeFile();
 });
 
+it('fails a set whose folder holds unrelated files and leaves those files in place', function (array $only) {
+    putFile(tempPath('out/alpha/keep.txt'), 'keep');
+
+    $result = app(Generator::class)->generate(fixtureSource(), tempPath('out'), $only);
+
+    expect($result->failed)->toHaveKey('alpha')
+        ->and($result->failed['alpha'])->toContain('not a generated icon set')
+        ->and(tempPath('out/alpha/keep.txt'))->toBeFile()
+        ->and(tempPath('out/beta/src/Beta.php'))->toBeFile();
+})->with([[[]], [['alpha', 'beta']]]);
+
 it('rejects an unknown prefix', fn () => app(Generator::class)->generate(fixtureSource(), tempPath('sets'), ['nope']))
     ->throws(InvalidArgumentException::class, 'Unknown icon set prefix: nope');
 

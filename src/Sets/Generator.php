@@ -59,7 +59,11 @@ final class Generator
             try {
                 $set = $this->sets->generate($source->setPath($prefix), $outputDir, in_array($prefix, $listed, true));
             } catch (Throwable $e) {
-                $files->deleteDirectory($outputDir);
+                // A refused folder was never written to, so it is not ours to delete.
+                if (! $e instanceof UnmanagedFolderException) {
+                    $files->deleteDirectory($outputDir);
+                }
+
                 $failed[$prefix] = $e->getMessage();
 
                 continue;
@@ -83,10 +87,7 @@ final class Generator
     private function deleteSetFolders(Filesystem $files, string $outputRoot): void
     {
         foreach (glob("{$outputRoot}/*", GLOB_ONLYDIR) ?: [] as $directory) {
-            $composerFile = "{$directory}/composer.json";
-            $composer = is_file($composerFile) ? json_decode((string) file_get_contents($composerFile), true) : null;
-
-            if (! is_link($directory) && is_array($composer) && ($composer['type'] ?? null) === 'iconify-set') {
+            if (SetFolder::isGenerated($directory)) {
                 $files->deleteDirectory($directory);
             }
         }

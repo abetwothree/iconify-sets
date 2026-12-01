@@ -33,10 +33,15 @@ final class SetGenerator
     /**
      * Generates a set's package folder, or returns null and leaves no folder when the set has no icons.
      *
+     * @throws UnmanagedFolderException When the output path holds something other than an earlier generated set.
      * @throws RuntimeException When two icon names map to the same enum case name, or a file cannot be written.
      */
     public function generate(string $setFile, string $outputDir, bool $listed): ?GeneratedSet
     {
+        if (! SetFolder::isReplaceable($outputDir)) {
+            throw UnmanagedFolderException::at($outputDir);
+        }
+
         $files = new Filesystem;
         $files->deleteDirectory($outputDir);
 
