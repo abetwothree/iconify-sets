@@ -8,6 +8,7 @@ use FilesystemIterator;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use InvalidArgumentException;
+use RuntimeException;
 use SplFileInfo;
 
 final class SetRepository
@@ -40,6 +41,10 @@ final class SetRepository
     {
         $this->guardDirectory();
 
+        if (! is_dir($sourceDirectory)) {
+            throw new InvalidArgumentException("The source directory {$sourceDirectory} does not exist.");
+        }
+
         foreach (new FilesystemIterator($this->directory, FilesystemIterator::CURRENT_AS_FILEINFO | FilesystemIterator::SKIP_DOTS) as $entry) {
             if (! $entry instanceof SplFileInfo || $entry->getFilename() === '.git') {
                 continue;
@@ -49,7 +54,9 @@ final class SetRepository
             $entry->isDir() && ! $entry->isLink() ? File::deleteDirectory($path) : File::delete($path);
         }
 
-        File::copyDirectory($sourceDirectory, $this->directory);
+        if (! File::copyDirectory($sourceDirectory, $this->directory)) {
+            throw new RuntimeException("Could not copy {$sourceDirectory} into {$this->directory}.");
+        }
     }
 
     /**

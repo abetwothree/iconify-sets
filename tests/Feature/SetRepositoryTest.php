@@ -61,7 +61,7 @@ it('reports no changes for identical content', function () {
     expect($repo->hasChanges())->toBeFalse();
 });
 
-it('pushes atomically: an existing tag leaves the branch untouched', function () {
+it('pushes atomically: a rejected tag leaves the branch and tags untouched', function () {
     $bare = makeBareRepository('alpha');
     putFile(tempPath('v1/a.txt'), 'x');
     putFile(tempPath('v2/a.txt'), 'y');
@@ -69,13 +69,31 @@ it('pushes atomically: an existing tag leaves the branch untouched', function ()
     $repo = repo();
     $repo->clone();
     $repo->replaceContents(tempPath('v1'));
-    $repo->commitTagAndPush('one', '1.0.0');
-    $before = git($bare, 'rev-parse', 'main');
+    $repo->commitTagAndPush('one', '0.9.0');
     $repo->clone();
     $repo->replaceContents(tempPath('v2'));
+    git($bare, 'tag', '1.0.0', 'main');
+    $branch = git($bare, 'rev-parse', 'main');
+    $tag = git($bare, 'rev-parse', '1.0.0');
 
     expect(fn () => $repo->commitTagAndPush('two', '1.0.0'))->toThrow(ProcessFailedException::class)
-        ->and(git($bare, 'rev-parse', 'main'))->toBe($before);
+        ->and(git($bare, 'rev-parse', 'main'))->toBe($branch)
+        ->and(git($bare, 'rev-parse', '1.0.0'))->toBe($tag)
+        ->and(git($bare, 'tag'))->toBe("0.9.0\n1.0.0");
+});
+
+it('keeps the clone intact when the source directory is missing', function () {
+    makeBareRepository('alpha');
+    putFile(tempPath('v1/a.txt'), 'x');
+
+    $repo = repo();
+    $repo->clone();
+    $repo->replaceContents(tempPath('v1'));
+    $repo->commitTagAndPush('one', '1.0.0');
+    $repo->clone();
+
+    expect(fn () => $repo->replaceContents(tempPath('missing')))->toThrow(InvalidArgumentException::class)
+        ->and(tempPath('repositories/alpha/a.txt'))->toBeFile();
 });
 
 it('refuses to delete an empty directory path', function () {
