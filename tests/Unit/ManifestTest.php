@@ -42,3 +42,19 @@ it('fails naming the path when the manifest cannot be written', function () {
 
     (new Manifest(null, []))->save(tempPath('blocker/m.json'));
 })->throws(RuntimeException::class, 'blocker/m.json');
+
+it('replaces the manifest in one step and leaves no temporary file', function () {
+    putFile($path = tempPath('atomic/m.json'), '{"iconify_json": "old", "sets": {}}');
+
+    (new Manifest('2.2.565', []))->save($path);
+
+    expect(Manifest::load($path)->iconifyJson)->toBe('2.2.565')
+        ->and(array_values(array_diff((array) scandir(tempPath('atomic')), ['.', '..'])))->toBe(['m.json']);
+});
+
+it('leaves no temporary file when the manifest cannot replace its destination', function () {
+    mkdir($path = tempPath('atomic/m.json'), 0777, true);
+
+    expect(fn () => (new Manifest(null, []))->save($path))->toThrow(RuntimeException::class, 'atomic/m.json')
+        ->and(array_values(array_diff((array) scandir(tempPath('atomic')), ['.', '..'])))->toBe(['m.json']);
+});

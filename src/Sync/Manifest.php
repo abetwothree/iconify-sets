@@ -76,8 +76,13 @@ final readonly class Manifest
 
         $json = json_encode(['iconify_json' => $this->iconifyJson, 'sets' => $sets], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 
+        // A temp file renamed over the destination, so an interrupted write never leaves a truncated manifest.
         // `@` keeps Laravel from turning the warning into an ErrorException that does not name the path.
-        if (@file_put_contents($path, $json."\n") === false) {
+        $temp = dirname($path).'/.'.basename($path).'.'.bin2hex(random_bytes(6)).'.tmp';
+
+        if (@file_put_contents($temp, $json."\n") === false || ! @rename($temp, $path)) {
+            @unlink($temp);
+
             throw new RuntimeException("Unable to write the manifest [{$path}].");
         }
     }
