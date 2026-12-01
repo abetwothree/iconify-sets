@@ -23,3 +23,11 @@ it('finds the installed iconify/json', function () {
     expect($source->version())->toBe(InstalledVersions::getPrettyVersion('iconify/json'))
         ->and($source->prefixes())->toContain('mdi', 'fluent-emoji', 'bubbles');
 });
+
+it('lists prefixes from a path holding glob characters', function () {
+    $source = writeSource($dir = tempPath('source [dev]'), ['beta', 'alpha']);
+    putFile("{$dir}/json/notes.txt", 'not a set');
+
+    expect($source->prefixes())->toBe(['alpha', 'beta'])
+        ->and($source->setPath('alpha'))->toBe("{$dir}/json/alpha.json");
+});

@@ -51,8 +51,16 @@ final class IconifySource
      */
     public function prefixes(): array
     {
-        $files = glob($this->path.'/json/*.json');
-        $prefixes = array_map(fn (string $file): string => basename($file, '.json'), $files === false ? [] : $files);
+        // scandir, not glob, so brackets or asterisks in the install path are not read as a pattern.
+        $files = @scandir($this->path.'/json');
+        $prefixes = [];
+
+        foreach ($files === false ? [] : $files as $file) {
+            if (! str_starts_with($file, '.') && str_ends_with($file, '.json') && is_file($this->path.'/json/'.$file)) {
+                $prefixes[] = substr($file, 0, -5);
+            }
+        }
+
         sort($prefixes, SORT_STRING);
 
         return $prefixes;
