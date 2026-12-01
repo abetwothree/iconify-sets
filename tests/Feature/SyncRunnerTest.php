@@ -23,9 +23,11 @@ it('releases every set on the first full run and saves the manifest', function (
 it('does nothing when the installed version is already synced', function () {
     runSync();
     File::deleteDirectory(config('iconify-sets.output_path'));
+    $this->latestIconifyJson = ['2.3.0', '2026-11-27T00:00:00+00:00'];
     $report = runSync();
 
-    expect($report->noop)->toBeTrue()->and($report->outcomes)->toBe([])->and(config('iconify-sets.output_path'))->not->toBeDirectory();
+    expect($report->noop)->toBeTrue()->and($report->outcomes)->toBe([])->and(config('iconify-sets.output_path'))->not->toBeDirectory()
+        ->and($report->lag)->not->toBeNull();
 });
 
 it('skips sets whose hash matches the manifest without touching GitHub', function () {
@@ -69,16 +71,20 @@ it('opens one removed-set issue and marks the set removed', function () {
 });
 
 it('writes nothing on dry and filtered runs', function (array $options) {
-    runSync($options);
+    (new Manifest('2.2.999', ['gone' => new ManifestEntry('h', '2.2.100')]))->save($path = config('iconify-sets.manifest_path'));
+    $before = file_get_contents($path);
+    $report = runSync($options);
 
-    expect(config('iconify-sets.manifest_path'))->not->toBeFile();
+    expect($report->noop)->toBeFalse()->and(file_get_contents($path))->toBe($before);
     Http::assertNotSent(fn (Request $r) => str_contains($r->url(), '/issues'));
 })->with([[['dryRun' => true]], [['sets' => ['alpha']]]]);
 
 it('reports a run more than three days behind Packagist', function (string $releasedAt, bool $behind) {
     $this->latestIconifyJson = ['2.3.0', $releasedAt];
 
-    expect(runSync()->lag !== null)->toBe($behind);
+    $report = runSync();
+
+    expect($report->lag !== null)->toBe($behind)->and($report->failed())->toBe($behind);
 })->with([['2026-11-27T00:00:00+00:00', true], ['2026-11-29T00:00:00+00:00', false]]);
 
 it('defers sets whose tag already exists and keeps their manifest entry', function () {
