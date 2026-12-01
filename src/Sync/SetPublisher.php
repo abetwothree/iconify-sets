@@ -23,7 +23,7 @@ final class SetPublisher
     /**
      * Makes a set's repository and Packagist package match the generated set, or reports what it would do.
      *
-     * Every step checks current state first, so a run repeated after a partial failure finishes the job.
+     * A set already pushed still notifies Packagist, so a rerun after a failed notification finishes the job.
      */
     public function publish(GeneratedSet $set, string $version, bool $dryRun): PublishOutcome
     {
@@ -54,8 +54,8 @@ final class SetPublisher
             $repository->replaceContents($set->path);
 
             if (! $repository->hasChanges()) {
-                if (! $dryRun && ! $this->packagist->packageExists($package)) {
-                    $this->packagist->createPackage($url);
+                if (! $dryRun) {
+                    $this->notifyPackagist($package, $url);
                 }
 
                 return PublishOutcome::Unchanged;
@@ -71,15 +71,23 @@ final class SetPublisher
 
             $repository->commitTagAndPush("Update to iconify/json {$version}", $version);
 
-            if ($this->packagist->packageExists($package)) {
-                $this->packagist->updatePackage($url);
-            } else {
-                $this->packagist->createPackage($url);
-            }
+            $this->notifyPackagist($package, $url);
 
             return $exists ? PublishOutcome::Released : PublishOutcome::Created;
         } finally {
             $repository->delete();
+        }
+    }
+
+    /**
+     * Refreshes the Packagist package from its repository, registering it first when missing.
+     */
+    private function notifyPackagist(string $package, string $url): void
+    {
+        if ($this->packagist->packageExists($package)) {
+            $this->packagist->updatePackage($url);
+        } else {
+            $this->packagist->createPackage($url);
         }
     }
 }

@@ -46,13 +46,32 @@ it('updates Packagist after releasing a changed set', function () {
     Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/api/update-package'));
 });
 
-it('leaves an unchanged set alone', function () {
+it('notifies Packagist of an already pushed set without pushing again', function () {
+    $bare = seedRemote('alpha', relativeFileMap($this->set->path), '2.2.998');
+    fakeGitHub(exists: true);
+    fakePackagist(exists: true);
+
+    expect(app(SetPublisher::class)->publish($this->set, '2.2.999', false))->toBe(PublishOutcome::Unchanged)
+        ->and(git($bare, 'tag'))->toBe('2.2.998');
+    Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/api/update-package') && $r['repository'] === 'https://github.com/iconify-set/alpha');
+});
+
+it('registers an already pushed set that is missing from Packagist', function () {
+    seedRemote('alpha', relativeFileMap($this->set->path), '2.2.998');
+    fakeGitHub(exists: true);
+    fakePackagist(exists: false);
+
+    expect(app(SetPublisher::class)->publish($this->set, '2.2.999', false))->toBe(PublishOutcome::Unchanged);
+    Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/api/create-package'));
+});
+
+it('makes no writes for an unchanged set on a dry run', function () {
     seedRemote('alpha', relativeFileMap($this->set->path), '2.2.998');
     fakeGitHub(exists: true);
     fakePackagist(exists: true);
 
-    expect(app(SetPublisher::class)->publish($this->set, '2.2.999', false))->toBe(PublishOutcome::Unchanged);
-    Http::assertNotSent(fn (Request $r) => str_contains($r->url(), '/api/'));
+    expect(app(SetPublisher::class)->publish($this->set, '2.2.999', true))->toBe(PublishOutcome::Unchanged);
+    Http::assertNotSent(fn (Request $r) => $r->method() !== 'GET');
 });
 
 it('defers a changed set whose tag already exists', function () {
