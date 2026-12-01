@@ -8,8 +8,10 @@ use AbeTwoThree\IconifySets\Commands\GenerateCommand;
 use AbeTwoThree\IconifySets\Source\IconifySource;
 use AbeTwoThree\IconifySets\Sync\GitHubClient;
 use AbeTwoThree\IconifySets\Sync\PackagistClient;
+use AbeTwoThree\IconifySets\Sync\SetPublisher;
 use AbeTwoThree\IconifySets\Sync\SetRepositoryFactory;
 use AbeTwoThree\IconifySets\Sync\SizeGuard;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Config;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
@@ -51,6 +53,13 @@ class IconifySetsServiceProvider extends PackageServiceProvider
             Config::string('iconify-sets.work_path'),
             Config::string('iconify-sets.git.name'),
             Config::string('iconify-sets.git.email'),
+        ));
+        $this->app->bind(SetPublisher::class, static fn (Application $app): SetPublisher => new SetPublisher(
+            $app->make(GitHubClient::class),
+            $app->make(PackagistClient::class),
+            $app->make(SetRepositoryFactory::class),
+            Config::string('iconify-sets.organization'),
+            Config::integer('iconify-sets.create_delay_ms'),
         ));
     }
 }

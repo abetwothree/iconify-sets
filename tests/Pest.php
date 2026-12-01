@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use AbeTwoThree\IconifySets\Source\IconifySource;
 use AbeTwoThree\IconifySets\Tests\TestCase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
 
 uses(TestCase::class)->in(__DIR__);
@@ -146,4 +147,73 @@ function makeBareRepository(string $prefix): string
 function git(string $gitDir, string ...$args): string
 {
     return trim(Process::run(['git', "--git-dir={$gitDir}", ...$args])->throw()->output());
+}
+
+/**
+ * Fakes the GitHub API for the `alpha` set, reporting its repository as existing or missing.
+ */
+function fakeGitHub(bool $exists): void
+{
+    Http::fake([
+        'api.github.com/repos/iconify-set/alpha' => Http::response([], $exists ? 200 : 404),
+        'api.github.com/orgs/iconify-set/repos' => Http::response([], 201),
+        'api.github.com/repos/iconify-set/alpha/topics' => Http::response([]),
+    ]);
+}
+
+/**
+ * Fakes Packagist for the `alpha` package, reporting it as registered or missing and accepting both writes.
+ */
+function fakePackagist(bool $exists): void
+{
+    Http::fake([
+        'packagist.org/packages/iconify-set/*' => Http::response([], $exists ? 200 : 404),
+        'packagist.org/api/*' => Http::response(['status' => 'success']),
+    ]);
+}
+
+/**
+ * Maps each file under a directory to its contents, keyed by relative path.
+ *
+ * @return array<string, string>
+ */
+function relativeFileMap(string $dir): array
+{
+    $map = [];
+
+    foreach (relativeFiles($dir) as $file) {
+        $map[$file] = (string) file_get_contents("{$dir}/{$file}");
+    }
+
+    return $map;
+}
+
+/**
+ * Pushes one commit holding the given files, plus a tag, to a set's bare remote, creating the remote if missing.
+ *
+ * @param  array<string, string>  $files  Relative path to contents; nested paths allowed.
+ * @return string The bare repository directory.
+ */
+function seedRemote(string $prefix, array $files, string $tag): string
+{
+    $bare = tempPath("remotes/{$prefix}.git");
+
+    if (! is_dir($bare)) {
+        $bare = makeBareRepository($prefix);
+    }
+
+    $work = tempPath("seed/{$prefix}");
+    Process::run(['git', 'clone', $bare, $work])->throw();
+
+    foreach ($files as $path => $contents) {
+        putFile("{$work}/{$path}", $contents);
+    }
+
+    $identity = ['-c', 'user.name=Seed', '-c', 'user.email=seed@example.test'];
+    Process::path($work)->run(['git', 'add', '--all'])->throw();
+    Process::path($work)->run(['git', ...$identity, 'commit', '-m', 'seed'])->throw();
+    Process::path($work)->run(['git', 'tag', $tag])->throw();
+    Process::path($work)->run(['git', 'push', 'origin', 'HEAD:main', $tag])->throw();
+
+    return $bare;
 }
