@@ -54,7 +54,8 @@ final class SyncRunner
         $report->skipEmpty($result->skippedEmpty);
 
         foreach ($result->failed as $prefix => $message) {
-            $report->fail($prefix, $message);
+            // PHP turns a numeric prefix key into an int.
+            $report->fail((string) $prefix, $message);
         }
 
         if ($options->isFull()) {

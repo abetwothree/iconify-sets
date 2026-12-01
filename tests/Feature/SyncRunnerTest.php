@@ -148,3 +148,13 @@ it('defers sets whose tag already exists and keeps their manifest entry', functi
     expect($report->outcomes['alpha'])->toBe(PublishOutcome::Deferred)->and($report->failed())->toBeFalse()
         ->and(Manifest::load(config('iconify-sets.manifest_path'))->entry('alpha'))->toBeNull();
 });
+
+it('fails a set with a numeric prefix that cannot be generated', function () {
+    $source = writeSource($dir = tempPath('numeric-source'), ['alpha']);
+    writeSetFile("{$dir}/json/123.json", 'other', ['icon']);
+    app()->instance(IconifySource::class, $source);
+    $report = runSync();
+
+    expect($report->failures)->toBe(['123' => "Set file [{$dir}/json/123.json] does not declare the prefix [123]."])
+        ->and($report->outcomes)->toBe(['alpha' => PublishOutcome::Released]);
+});
