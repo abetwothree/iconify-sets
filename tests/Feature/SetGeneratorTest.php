@@ -79,3 +79,11 @@ it('skips a hidden first entry when picking the README sample', function () {
 
     expect($readme)->toContain('Hid::B;')->toContain("'hid:b'")->not->toContain('Hid::_1;');
 });
+
+it('links the enum to the Iconify set page only for listed, visible sets', function (string $prefix, bool $listed, bool $linked) {
+    $set = generateFixture($prefix, $listed);
+    $enum = file_get_contents("{$set->path}/src/{$set->className}.php");
+
+    expect(str_contains($enum, 'https://icon-sets.iconify.design/'))->toBe($linked)
+        ->and($enum)->toContain(" * @see https://icones.js.org/collection/{$prefix}\n");
+})->with([['alpha', true, true], ['beta', false, false], ['hidden-set', true, false]]);

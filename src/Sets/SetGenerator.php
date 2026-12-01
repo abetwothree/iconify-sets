@@ -62,6 +62,7 @@ final class SetGenerator
             'prefix' => $data->prefix,
             'className' => $className,
             'cases' => $cases,
+            'linked' => $listed && ($data->info['hidden'] ?? false) !== true,
         ])->render());
         file_put_contents("{$outputDir}/composer.json", $this->composerJson($data));
         file_put_contents("{$outputDir}/README.md", $this->readme($data, $className, $cases, $deprecated, $listed, $present));

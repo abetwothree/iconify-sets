@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace IconifySet;
 
 /**
+@if ($linked)
  * @see https://icon-sets.iconify.design/{!! $prefix !!}/
+@endif
  * @see https://icones.js.org/collection/{!! $prefix !!}
  */
 enum {!! $className !!}: string

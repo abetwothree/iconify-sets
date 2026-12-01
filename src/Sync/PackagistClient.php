@@ -66,11 +66,18 @@ final class PackagistClient
     }
 
     /**
-     * Registers a repository as a new Packagist package.
+     * Registers a repository as a new Packagist package, treating one that already exists as registered.
      */
     public function createPackage(string $repositoryUrl): void
     {
-        $this->post('https://packagist.org/api/create-package', $repositoryUrl);
+        $response = $this->post('https://packagist.org/api/create-package', $repositoryUrl);
+
+        // A retry after a lost response, or a check that raced another run, finds the package registered.
+        if ($response->clientError() && stripos($response->body(), 'already exists') !== false) {
+            return;
+        }
+
+        $this->ensureWritten($response);
     }
 
     /**
@@ -78,21 +85,17 @@ final class PackagistClient
      */
     public function updatePackage(string $repositoryUrl): void
     {
-        $this->post('https://packagist.org/api/update-package', $repositoryUrl);
+        $this->ensureWritten($this->post('https://packagist.org/api/update-package', $repositoryUrl));
     }
 
     /**
-     * Posts a repository URL to a Packagist write endpoint and requires a success status.
+     * Posts a repository URL to a Packagist write endpoint.
      */
-    private function post(string $url, string $repositoryUrl): void
+    private function post(string $url, string $repositoryUrl): Response
     {
-        $response = $this->request()
+        return $this->request()
             ->withToken("{$this->username}:{$this->token}")
             ->post($url, ['repository' => $repositoryUrl]);
-
-        if (! $response->successful() || $response->json('status') !== 'success') {
-            throw $this->failure($response);
-        }
     }
 
     /**
@@ -113,6 +116,16 @@ final class PackagistClient
     private function ensureSuccessful(Response $response): void
     {
         if (! $response->successful()) {
+            throw $this->failure($response);
+        }
+    }
+
+    /**
+     * Throws when a write response is not successful or does not report success.
+     */
+    private function ensureWritten(Response $response): void
+    {
+        if (! $response->successful() || $response->json('status') !== 'success') {
             throw $this->failure($response);
         }
     }

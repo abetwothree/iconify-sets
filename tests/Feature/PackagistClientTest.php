@@ -50,6 +50,17 @@ it('throws with the response body when Packagist refuses', function () {
     (new PackagistClient('abe', 'secret'))->createPackage('https://github.com/iconify-set/mdi');
 })->throws(RuntimeException::class, 'nope');
 
+it('treats a package that already exists as created', function () {
+    Http::fake(['packagist.org/api/create-package' => Http::response(
+        ['status' => 'error', 'message' => 'A package with the name iconify-set/mdi Already Exists.'],
+        400,
+    )]);
+
+    (new PackagistClient('abe', 'secret'))->createPackage('https://github.com/iconify-set/mdi');
+
+    Http::assertSentCount(1);
+});
+
 it('throws without leaking the token', function () {
     Http::fake(['packagist.org/api/create-package' => Http::response('bad', 403)]);
 

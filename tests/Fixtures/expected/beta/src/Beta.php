@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace IconifySet;
 
 /**
- * @see https://icon-sets.iconify.design/beta/
  * @see https://icones.js.org/collection/beta
  */
 enum Beta: string
