@@ -100,7 +100,8 @@ final class GitHubClient
             }
         } while (str_contains($existing->header('Link'), 'rel="next"'));
 
-        $created = $this->request($this->repositoryToken)->post("/repos/{$repository}/issues", [
+        // Not retried: a create whose response was lost would open a duplicate issue.
+        $created = $this->request($this->repositoryToken, retry: false)->post("/repos/{$repository}/issues", [
             'title' => $title,
             'body' => $body,
             'labels' => [$label],
@@ -114,16 +115,18 @@ final class GitHubClient
     }
 
     /**
-     * Builds the shared request: headers, bearer token, timeout and retries on connection errors, 429 and 5xx.
+     * Builds the shared request: headers, bearer token, timeout and, unless disabled, retries on connection errors,
+     * 429 and 5xx.
      */
-    private function request(string $token): PendingRequest
+    private function request(string $token, bool $retry = true): PendingRequest
     {
-        return Http::baseUrl('https://api.github.com')
+        $request = Http::baseUrl('https://api.github.com')
             ->withUserAgent('iconify-sets-sync')
             ->withHeaders(['Accept' => 'application/vnd.github+json', 'X-GitHub-Api-Version' => '2022-11-28'])
             ->withToken($token)
-            ->timeout(30)
-            ->retry([1000, 3000, 9000], when: static fn (Throwable $e): bool => $e instanceof ConnectionException
+            ->timeout(30);
+
+        return ! $retry ? $request : $request->retry([1000, 3000, 9000], when: static fn (Throwable $e): bool => $e instanceof ConnectionException
                 || ($e instanceof RequestException && ($e->response->status() === 429 || $e->response->status() >= 500)), throw: false);
     }
 

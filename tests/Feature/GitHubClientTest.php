@@ -77,3 +77,14 @@ it('looks for an existing issue on every page before creating one', function () 
     Http::assertSent(fn (Request $r) => str_contains($r->url(), 'page=2'));
     Http::assertNotSent(fn (Request $r) => $r->method() === 'POST');
 });
+
+it('never retries the issue creation request, so a lost response cannot open a duplicate', function () {
+    Http::fake(['api.github.com/repos/abetwothree/iconify-sets/issues*' => Http::sequence()
+        ->push([])
+        ->push(['message' => 'boom'], 500)
+        ->push(['number' => 8], 201)]);
+
+    expect(fn () => (new GitHubClient('o', 'r'))->ensureIssue('abetwothree/iconify-sets', 'Icon set removed: gone', 'b', 'set-removed'))
+        ->toThrow(RuntimeException::class, '500');
+    Http::assertSentCount(2);
+});
