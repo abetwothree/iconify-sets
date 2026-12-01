@@ -2,9 +2,9 @@
 
 namespace IconifySet\Reserved\Tests;
 
+use IconifySet\Reserved\ReservedServiceProvider;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Orchestra\Testbench\TestCase as Orchestra;
-use IconifySet\Reserved\ReservedServiceProvider;
 
 class TestCase extends Orchestra
 {

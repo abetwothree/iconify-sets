@@ -2,9 +2,9 @@
 
 namespace IconifySet\Reserved;
 
+use IconifySet\Reserved\Commands\ReservedCommand;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
-use IconifySet\Reserved\Commands\ReservedCommand;
 
 class ReservedServiceProvider extends PackageServiceProvider
 {
