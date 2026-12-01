@@ -15,7 +15,7 @@ final class SizeGuard
      * Creates a guard for GitHub's per-file size limit.
      */
     public function __construct(
-        private readonly int $limit,
+        public readonly int $limit,
         private readonly int $warning,
     ) {}
 

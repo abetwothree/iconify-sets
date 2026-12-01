@@ -1,0 +1,177 @@
+<?php
+
+declare(strict_types=1);
+
+namespace AbeTwoThree\IconifySets\Sync;
+
+use AbeTwoThree\IconifySets\Sets\GeneratedSet;
+use AbeTwoThree\IconifySets\Sets\Generator;
+use AbeTwoThree\IconifySets\Source\IconifySource;
+use Illuminate\Support\Carbon;
+use RuntimeException;
+use Throwable;
+
+final class SyncRunner
+{
+    /**
+     * Creates a runner that syncs the installed iconify/json with every set repository and Packagist package.
+     */
+    public function __construct(
+        private readonly IconifySource $source,
+        private readonly Generator $generator,
+        private readonly ContentHasher $hasher,
+        private readonly SizeGuard $sizes,
+        private readonly SetPublisher $publisher,
+        private readonly PackagistClient $packagist,
+        private readonly GitHubClient $github,
+        private readonly string $outputPath,
+        private readonly string $manifestPath,
+        private readonly string $repository,
+        private readonly int $lagDays,
+    ) {}
+
+    /**
+     * Generates the sets, publishes the changed ones and reports what happened to each.
+     *
+     * Only a full run with no failed set saves the manifest, so any other run leaves its work to the next full run.
+     * An error in one set fails only that set; any other error propagates.
+     */
+    public function run(SyncOptions $options): SyncReport
+    {
+        $version = $this->source->version();
+        $manifest = Manifest::load($this->manifestPath);
+        $report = new SyncReport($version);
+
+        if ($options->isFull() && $manifest->iconifyJson === $version) {
+            $report->markNoop();
+            $this->checkLag($report, $version);
+
+            return $report;
+        }
+
+        $result = $this->generator->generate($this->source, $this->outputPath, $options->sets);
+        $report->skipEmpty($result->skippedEmpty);
+
+        if ($options->isFull()) {
+            $manifest = $this->markRemovedSets($manifest, $report);
+        }
+
+        foreach ($result->generated as $set) {
+            try {
+                $manifest = $this->syncSet($set, $version, $options->dryRun, $manifest, $report);
+            } catch (Throwable $e) {
+                $report->fail($set->prefix, $e->getMessage());
+            }
+        }
+
+        if ($options->isFull() && $report->failures === []) {
+            $manifest->withIconifyJson($version)->save($this->manifestPath);
+        }
+
+        $this->checkLag($report, $version);
+
+        return $report;
+    }
+
+    /**
+     * Opens one issue for each set Iconify removed and marks it removed, so it alerts only once.
+     */
+    private function markRemovedSets(Manifest $manifest, SyncReport $report): Manifest
+    {
+        $prefixes = $this->source->prefixes();
+
+        foreach ($manifest->sets as $prefix => $entry) {
+            // PHP turns a numeric prefix key into an int.
+            $prefix = (string) $prefix;
+
+            if ($entry->removed || in_array($prefix, $prefixes, true)) {
+                continue;
+            }
+
+            $this->github->ensureIssue(
+                $this->repository,
+                "Icon set removed: {$prefix}",
+                $this->removedIssueBody($prefix, $entry->version),
+                'set-removed',
+            );
+            $manifest = $manifest->withSet($prefix, $entry->withRemoved());
+            $report->markRemoved($prefix);
+        }
+
+        return $manifest;
+    }
+
+    /**
+     * Size-checks one set, then publishes it unless its hash matches the manifest, and returns the updated manifest.
+     *
+     * @throws RuntimeException When a file is over GitHub's file size limit.
+     */
+    private function syncSet(
+        GeneratedSet $set,
+        string $version,
+        bool $dryRun,
+        Manifest $manifest,
+        SyncReport $report,
+    ): Manifest {
+        $prefix = $set->prefix;
+        $sizes = $this->sizes->check($set->path);
+
+        foreach ($sizes->warnings as $file => $bytes) {
+            $report->warnSize("{$prefix}/{$file}", $bytes);
+        }
+
+        $oversized = array_key_first($sizes->oversized);
+
+        if ($oversized !== null) {
+            throw new RuntimeException(sprintf(
+                "%s is %s bytes, over GitHub's %s-byte file limit",
+                $oversized,
+                number_format($sizes->oversized[$oversized]),
+                number_format($this->sizes->limit),
+            ));
+        }
+
+        $hash = $this->hasher->hash($set->path);
+
+        if ($manifest->entry($prefix)?->hash === $hash) {
+            $report->record($prefix, PublishOutcome::Unchanged);
+
+            return $manifest;
+        }
+
+        $outcome = $this->publisher->publish($set, $version, $dryRun);
+        $report->record($prefix, $outcome);
+
+        return in_array($outcome, [PublishOutcome::Released, PublishOutcome::Created, PublishOutcome::Unchanged], true)
+            ? $manifest->withSet($prefix, new ManifestEntry($hash, $version))
+            : $manifest;
+    }
+
+    /**
+     * Reports the run as behind when Packagist has had a newer iconify/json for longer than the lag threshold.
+     */
+    private function checkLag(SyncReport $report, string $version): void
+    {
+        $latest = $this->packagist->latestRelease('iconify/json');
+
+        if (version_compare($latest->version, $version, '>')
+            && $latest->releasedAt->lessThanOrEqualTo(Carbon::now()->subDays($this->lagDays))) {
+            $report->behind(
+                "iconify/json {$latest->version} was released {$latest->releasedAt->toDateString()}, but {$version} is installed",
+            );
+        }
+    }
+
+    /**
+     * Builds the body of the issue that asks the owner to abandon a removed set's package.
+     */
+    private function removedIssueBody(string $prefix, string $lastVersion): string
+    {
+        return implode("\n\n", [
+            "Iconify no longer ships the `{$prefix}` icon set in iconify/json {$this->source->version()}.",
+            "The last released version of `iconify-set/{$prefix}` is {$lastVersion}. "
+                .'Its repository and released versions were left in place, so existing installs keep working.',
+            "Please mark `iconify-set/{$prefix}` as abandoned on Packagist: https://packagist.org/packages/iconify-set/{$prefix}",
+        ]);
+    }
+}

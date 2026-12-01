@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace AbeTwoThree\IconifySets;
 
 use AbeTwoThree\IconifySets\Commands\GenerateCommand;
+use AbeTwoThree\IconifySets\Sets\Generator;
 use AbeTwoThree\IconifySets\Source\IconifySource;
+use AbeTwoThree\IconifySets\Sync\ContentHasher;
 use AbeTwoThree\IconifySets\Sync\GitHubClient;
 use AbeTwoThree\IconifySets\Sync\PackagistClient;
 use AbeTwoThree\IconifySets\Sync\SetPublisher;
 use AbeTwoThree\IconifySets\Sync\SetRepositoryFactory;
 use AbeTwoThree\IconifySets\Sync\SizeGuard;
+use AbeTwoThree\IconifySets\Sync\SyncRunner;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Config;
 use Spatie\LaravelPackageTools\Package;
@@ -31,7 +34,7 @@ class IconifySetsServiceProvider extends PackageServiceProvider
     }
 
     /**
-     * Binds the installed iconify/json source, the size guard and the API clients, resolved only when first needed.
+     * Binds the installed iconify/json source, the size guard, the API clients and the sync runner, resolved lazily.
      */
     public function packageRegistered(): void
     {
@@ -60,6 +63,19 @@ class IconifySetsServiceProvider extends PackageServiceProvider
             $app->make(SetRepositoryFactory::class),
             Config::string('iconify-sets.organization'),
             Config::integer('iconify-sets.create_delay_ms'),
+        ));
+        $this->app->bind(SyncRunner::class, static fn (Application $app): SyncRunner => new SyncRunner(
+            $app->make(IconifySource::class),
+            $app->make(Generator::class),
+            $app->make(ContentHasher::class),
+            $app->make(SizeGuard::class),
+            $app->make(SetPublisher::class),
+            $app->make(PackagistClient::class),
+            $app->make(GitHubClient::class),
+            Config::string('iconify-sets.output_path'),
+            Config::string('iconify-sets.manifest_path'),
+            Config::string('iconify-sets.repository'),
+            Config::integer('iconify-sets.lag_days'),
         ));
     }
 }

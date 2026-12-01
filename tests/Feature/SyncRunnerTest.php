@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+use AbeTwoThree\IconifySets\Sync\Manifest;
+use AbeTwoThree\IconifySets\Sync\ManifestEntry;
+use AbeTwoThree\IconifySets\Sync\PublishOutcome;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
+
+beforeEach(fn () => setUpSync($this));
+
+it('releases every set on the first full run and saves the manifest', function () {
+    $report = runSync();
+
+    expect($report->outcomes)->toBe(['alpha' => PublishOutcome::Released, 'beta' => PublishOutcome::Released, 'hidden-set' => PublishOutcome::Released])
+        ->and($report->skippedEmpty)->toBe(['empty'])->and($report->failed())->toBeFalse();
+    $manifest = Manifest::load(config('iconify-sets.manifest_path'));
+    expect($manifest->iconifyJson)->toBe('2.2.999')->and(array_keys($manifest->sets))->toBe(['alpha', 'beta', 'hidden-set']);
+});
+
+it('does nothing when the installed version is already synced', function () {
+    runSync();
+    File::deleteDirectory(config('iconify-sets.output_path'));
+    $report = runSync();
+
+    expect($report->noop)->toBeTrue()->and($report->outcomes)->toBe([])->and(config('iconify-sets.output_path'))->not->toBeDirectory();
+});
+
+it('skips sets whose hash matches the manifest without touching GitHub', function () {
+    runSync();
+    Manifest::load($path = config('iconify-sets.manifest_path'))->withIconifyJson('2.2.998')->save($path);
+    $setRequests = fn () => Http::recorded(fn (Request $r) => str_contains($r->url(), 'api.github.com/repos/iconify-set/'))->count();
+    $before = $setRequests();
+    $report = runSync();
+
+    expect($report->outcomes)->each->toBe(PublishOutcome::Unchanged)->and($setRequests())->toBe($before);
+});
+
+it('collects a failing set, keeps going, and saves no manifest', function () {
+    File::deleteDirectory(tempPath('remotes/beta.git'));
+    $report = runSync();
+
+    expect($report->failures)->toHaveKey('beta')->and($report->outcomes)->toHaveKeys(['alpha', 'hidden-set'])
+        ->and($report->failed())->toBeTrue()->and(config('iconify-sets.manifest_path'))->not->toBeFile();
+});
+
+it('fails oversized sets', function () {
+    config(['iconify-sets.size_limit' => 1, 'iconify-sets.size_warning' => 1]);
+
+    expect(runSync()->failures['alpha'])->toContain("over GitHub's 1-byte file limit");
+});
+
+it('warns about large files without failing', function () {
+    config(['iconify-sets.size_warning' => 1]);
+    $report = runSync();
+
+    expect($report->sizeWarnings)->toHaveKey('alpha/icons.json')->and($report->failed())->toBeFalse();
+});
+
+it('opens one removed-set issue and marks the set removed', function () {
+    (new Manifest('2.2.998', ['gone' => new ManifestEntry('h', '2.2.100')]))->save(config('iconify-sets.manifest_path'));
+    $report = runSync();
+
+    expect($report->removed)->toBe(['gone'])->and($report->failed())->toBeFalse()
+        ->and(Manifest::load(config('iconify-sets.manifest_path'))->entry('gone')->removed)->toBeTrue();
+    Http::assertSent(fn (Request $r) => $r->method() === 'POST' && ($r['title'] ?? null) === 'Icon set removed: gone' && $r['labels'] === ['set-removed']);
+});
+
+it('writes nothing on dry and filtered runs', function (array $options) {
+    runSync($options);
+
+    expect(config('iconify-sets.manifest_path'))->not->toBeFile();
+    Http::assertNotSent(fn (Request $r) => str_contains($r->url(), '/issues'));
+})->with([[['dryRun' => true]], [['sets' => ['alpha']]]]);
+
+it('reports a run more than three days behind Packagist', function (string $releasedAt, bool $behind) {
+    $this->latestIconifyJson = ['2.3.0', $releasedAt];
+
+    expect(runSync()->lag !== null)->toBe($behind);
+})->with([['2026-11-27T00:00:00+00:00', true], ['2026-11-29T00:00:00+00:00', false]]);
+
+it('defers sets whose tag already exists and keeps their manifest entry', function () {
+    seedRemote('alpha', ['README.md' => 'old'], '2.2.999');
+    $report = runSync();
+
+    expect($report->outcomes['alpha'])->toBe(PublishOutcome::Deferred)->and($report->failed())->toBeFalse()
+        ->and(Manifest::load(config('iconify-sets.manifest_path'))->entry('alpha'))->toBeNull();
+});

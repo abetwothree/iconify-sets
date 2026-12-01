@@ -3,9 +3,14 @@
 declare(strict_types=1);
 
 use AbeTwoThree\IconifySets\Source\IconifySource;
+use AbeTwoThree\IconifySets\Sync\SyncOptions;
+use AbeTwoThree\IconifySets\Sync\SyncReport;
+use AbeTwoThree\IconifySets\Sync\SyncRunner;
 use AbeTwoThree\IconifySets\Tests\TestCase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Sleep;
 
 uses(TestCase::class)->in(__DIR__);
 
@@ -216,4 +221,45 @@ function seedRemote(string $prefix, array $files, string $tag): string
     Process::path($work)->run(['git', 'push', 'origin', 'HEAD:main', $tag])->throw();
 
     return $bare;
+}
+
+/**
+ * Prepares a sync over the fixture source, with empty remotes, frozen time, and faked GitHub and Packagist APIs.
+ *
+ * The p2 fake reads `$test->latestIconifyJson` on each request, since a second fake for the same URL never wins.
+ */
+function setUpSync(TestCase $test): void
+{
+    app()->instance(IconifySource::class, fixtureSource());
+
+    foreach (['alpha', 'beta', 'hidden-set'] as $prefix) {
+        makeBareRepository($prefix);
+    }
+
+    Sleep::fake();
+    $test->travelTo('2026-12-01');
+    $test->latestIconifyJson = ['2.2.999', '2026-11-28T00:00:00+00:00'];
+
+    Http::fake([
+        'api.github.com/repos/abetwothree/iconify-sets/issues*' => fn (Request $request) => $request->method() === 'GET'
+            ? Http::response([])
+            : Http::response([], 201),
+        'api.github.com/repos/iconify-set/*' => Http::response([]),
+        'repo.packagist.org/p2/iconify/json.json' => fn () => $test->latestIconifyJson === null
+            ? Http::response([], 500)
+            : Http::response(['packages' => ['iconify/json' => [
+                ['version' => $test->latestIconifyJson[0], 'time' => $test->latestIconifyJson[1]],
+            ]]]),
+    ]);
+    fakePackagist(exists: true);
+}
+
+/**
+ * Resolves the sync runner and runs it with the given SyncOptions arguments.
+ *
+ * @param  array{dryRun?: bool, sets?: list<string>}  $options
+ */
+function runSync(array $options = []): SyncReport
+{
+    return app(SyncRunner::class)->run(new SyncOptions(...$options));
 }
