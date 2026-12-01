@@ -94,7 +94,7 @@ final class Generator
     }
 
     /**
-     * Fails before any write when two prefixes would produce the same enum class.
+     * Fails before any write when two prefixes would produce the same enum class, ignoring case as PHP does.
      *
      * @param  list<string>  $prefixes
      *
@@ -112,11 +112,14 @@ final class Generator
                 continue;
             }
 
-            if (isset($seen[$className])) {
-                throw new RuntimeException("Sets '{$seen[$className]}' and '{$prefix}' both map to class '{$className}'.");
+            // PHP class names are case-insensitive, so FooBar and Foobar cannot both load.
+            $key = strtolower($className);
+
+            if (isset($seen[$key])) {
+                throw new RuntimeException("Sets '{$seen[$key]}' and '{$prefix}' both map to class '{$className}'.");
             }
 
-            $seen[$className] = $prefix;
+            $seen[$key] = $prefix;
         }
     }
 }

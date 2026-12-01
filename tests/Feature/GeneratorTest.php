@@ -63,6 +63,11 @@ it('fails when two prefixes map to one class name', function () {
     app(Generator::class)->generate($source, tempPath('sets'));
 })->throws(RuntimeException::class, 'foo-bar');
 
+it('fails when two prefixes map to class names that differ only in case', function () {
+    $source = writeSource(tempPath('clash-source'), ['foo-bar', 'foobar']);
+    app(Generator::class)->generate($source, tempPath('sets'));
+})->throws(RuntimeException::class, "Sets 'foo-bar' and 'foobar' both map to class 'Foobar'.");
+
 it('writes nothing when two prefixes map to one class name', function () {
     $source = writeSource(tempPath('clash-source'), ['foo-bar', 'foo_bar']);
 
