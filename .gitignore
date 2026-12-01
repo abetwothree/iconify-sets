@@ -33,3 +33,4 @@ phpstan.neon
 testbench.yaml
 /coverage
 /sets
+/docs
