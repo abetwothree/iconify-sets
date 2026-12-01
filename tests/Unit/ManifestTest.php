@@ -28,3 +28,9 @@ it('rejects a malformed manifest', function (string $contents) {
 
     Manifest::load($path);
 })->with(['not json', '[1]', '{"sets": 5}', '{"sets": {"a": {"hash": 1}}}'])->throws(RuntimeException::class);
+
+it('fails naming the path when the manifest cannot be written', function () {
+    putFile(tempPath('blocker'), 'not a folder');
+
+    (new Manifest(null, []))->save(tempPath('blocker/m.json'));
+})->throws(RuntimeException::class, 'blocker/m.json');

@@ -57,6 +57,8 @@ final readonly class Manifest
 
     /**
      * Writes the manifest as pretty JSON with sorted set keys.
+     *
+     * @throws RuntimeException When the file cannot be written.
      */
     public function save(string $path): void
     {
@@ -74,7 +76,10 @@ final readonly class Manifest
 
         $json = json_encode(['iconify_json' => $this->iconifyJson, 'sets' => $sets], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 
-        file_put_contents($path, $json."\n");
+        // `@` keeps Laravel from turning the warning into an ErrorException that does not name the path.
+        if (@file_put_contents($path, $json."\n") === false) {
+            throw new RuntimeException("Unable to write the manifest [{$path}].");
+        }
     }
 
     /**

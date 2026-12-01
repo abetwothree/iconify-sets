@@ -20,7 +20,7 @@ final class Generator
     /**
      * Generates the chosen sets, or every set when none are chosen, under the output root.
      *
-     * A full run empties the output root first; a filtered run replaces only the chosen set folders.
+     * A full run first removes every set folder under the output root; a filtered run replaces only the chosen ones.
      * A set that fails to generate leaves no folder and is reported, while the other sets still generate.
      *
      * @param  list<string>  $only  Prefixes to generate; empty means all.
@@ -44,7 +44,7 @@ final class Generator
         $files = new Filesystem;
 
         if ($only === []) {
-            $files->deleteDirectory($outputRoot);
+            $this->deleteSetFolders($files, $outputRoot);
         }
 
         $files->ensureDirectoryExists($outputRoot);
@@ -73,6 +73,23 @@ final class Generator
         }
 
         return new GenerationResult($generated, $skipped, $failed);
+    }
+
+    /**
+     * Deletes the generated set folders under the output root and leaves everything else in place.
+     *
+     * The output root can be any folder, even a checkout, so only folders whose composer.json is an iconify-set go.
+     */
+    private function deleteSetFolders(Filesystem $files, string $outputRoot): void
+    {
+        foreach (glob("{$outputRoot}/*", GLOB_ONLYDIR) ?: [] as $directory) {
+            $composerFile = "{$directory}/composer.json";
+            $composer = is_file($composerFile) ? json_decode((string) file_get_contents($composerFile), true) : null;
+
+            if (! is_link($directory) && is_array($composer) && ($composer['type'] ?? null) === 'iconify-set') {
+                $files->deleteDirectory($directory);
+            }
+        }
     }
 
     /**

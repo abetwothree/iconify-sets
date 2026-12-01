@@ -22,19 +22,20 @@ final class SetReader
     /**
      * Streams a set file once into npm-style icons.json, info.json, metadata.json and chars.json files.
      *
-     * @throws RuntimeException When the file's prefix differs from its name, or its info lacks a required field.
+     * @throws RuntimeException When the file's prefix differs from its name, its info lacks a required field,
+     *                          or an output file cannot be written.
      */
     public function read(string $setFile, string $outputDir): SetData
     {
-        $reader = new JsonReader(JsonReader::FLOATS_AS_STRINGS);
-        $reader->open($setFile);
         $icons = $this->openIcons($outputDir);
+        $reader = new JsonReader(JsonReader::FLOATS_AS_STRINGS);
         $fragments = [];
         $entries = [];
 
         try {
+            $reader->open($setFile);
             $reader->read();
-            fwrite($icons, '{');
+            self::write($icons, '{');
             $separator = '';
 
             while ($reader->read() && $reader->depth() === 1) {
@@ -46,18 +47,18 @@ final class SetReader
                     continue;
                 }
 
-                fwrite($icons, $separator.JsonFragment::encodeString($key).':');
+                self::write($icons, $separator.JsonFragment::encodeString($key).':');
                 $separator = ',';
 
                 if ($key === 'icons' || $key === 'aliases') {
                     $entries = [...$entries, ...$this->writeEntries($reader, $icons)];
                 } else {
                     $fragments[$key] = JsonFragment::encode($reader);
-                    fwrite($icons, $fragments[$key]);
+                    self::write($icons, $fragments[$key]);
                 }
             }
 
-            fwrite($icons, "}\n");
+            self::write($icons, "}\n");
         } finally {
             fclose($icons);
             $reader->close();
@@ -131,17 +132,34 @@ final class SetReader
     }
 
     /**
+     * Writes to an open output file, failing instead of leaving a truncated file behind.
+     *
+     * @param  resource  $handle
+     *
+     * @throws RuntimeException When the write fails or is cut short.
+     */
+    private static function write($handle, string $data): void
+    {
+        if (@fwrite($handle, $data) !== strlen($data)) {
+            throw new RuntimeException('Unable to write '.(stream_get_meta_data($handle)['uri'] ?? 'icons.json').'.');
+        }
+    }
+
+    /**
      * Opens icons.json for writing, creating the output directory first.
      *
      * @return resource
+     *
+     * @throws RuntimeException When the directory or the file cannot be created.
      */
     private function openIcons(string $outputDir)
     {
-        if (! is_dir($outputDir)) {
-            mkdir($outputDir, 0777, true);
+        // `@` keeps Laravel from turning the warning into an ErrorException that does not name the path.
+        if (! is_dir($outputDir) && ! @mkdir($outputDir, 0777, true) && ! is_dir($outputDir)) {
+            throw new RuntimeException("Unable to create {$outputDir}.");
         }
 
-        $handle = fopen("{$outputDir}/icons.json", 'wb');
+        $handle = @fopen("{$outputDir}/icons.json", 'wb');
 
         if ($handle === false) {
             throw new RuntimeException("Unable to write {$outputDir}/icons.json.");
@@ -164,18 +182,18 @@ final class SetReader
 
         $depth = $reader->depth();
         $entries = [];
-        fwrite($handle, '{');
+        self::write($handle, '{');
 
         while ($reader->read() && $reader->depth() > $depth) {
             $name = (string) $reader->name();
             $fragment = JsonFragment::encode($reader);
             $value = json_decode($fragment, true);
 
-            fwrite($handle, ($entries === [] ? "\n" : ",\n").JsonFragment::encodeString($name).':'.$fragment);
+            self::write($handle, ($entries === [] ? "\n" : ",\n").JsonFragment::encodeString($name).':'.$fragment);
             $entries[] = new IconEntry($name, is_array($value) && ($value['hidden'] ?? false) === true);
         }
 
-        fwrite($handle, "\n}");
+        self::write($handle, "\n}");
 
         return $entries;
     }
@@ -255,9 +273,15 @@ final class SetReader
 
     /**
      * Pretty-prints compact JSON to a file, decoding objects as stdClass so empty ones stay objects.
+     *
+     * @throws RuntimeException When the file cannot be written.
      */
     private function writePretty(string $path, string $compact): void
     {
-        file_put_contents($path, json_encode(json_decode($compact, flags: JSON_THROW_ON_ERROR), self::PRETTY)."\n");
+        $json = json_encode(json_decode($compact, flags: JSON_THROW_ON_ERROR), self::PRETTY)."\n";
+
+        if (@file_put_contents($path, $json) === false) {
+            throw new RuntimeException("Unable to write {$path}.");
+        }
     }
 }

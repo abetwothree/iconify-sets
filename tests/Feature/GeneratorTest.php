@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use AbeTwoThree\IconifySets\Sets\Generator;
-use Illuminate\Support\Facades\File;
 
 it('generates every non-empty set and reports the empty ones', function () {
     $result = app(Generator::class)->generate(fixtureSource(), tempPath('sets'));
@@ -22,12 +21,27 @@ it('is deterministic', function () {
 });
 
 it('removes stale output on a full run and keeps other sets on a filtered run', function () {
-    File::ensureDirectoryExists(tempPath('sets/stale'));
+    putFile(tempPath('sets/stale/composer.json'), '{"name": "iconify-set/stale", "type": "iconify-set"}');
     app(Generator::class)->generate(fixtureSource(), tempPath('sets'));
     expect(tempPath('sets/stale'))->not->toBeDirectory();
 
     app(Generator::class)->generate(fixtureSource(), tempPath('sets'), ['alpha']);
     expect(tempPath('sets/beta'))->toBeDirectory();
+});
+
+it('removes only set folders on a full run', function () {
+    putFile(tempPath('out/stale/composer.json'), '{"type": "iconify-set"}');
+    putFile(tempPath('out/library/composer.json'), '{"type": "library"}');
+    putFile(tempPath('out/notes/todo.txt'), 'keep');
+    putFile(tempPath('out/file.txt'), 'keep');
+
+    app(Generator::class)->generate(fixtureSource(), tempPath('out'));
+
+    expect(tempPath('out/stale'))->not->toBeDirectory()
+        ->and(tempPath('out/library/composer.json'))->toBeFile()
+        ->and(tempPath('out/notes/todo.txt'))->toBeFile()
+        ->and(tempPath('out/file.txt'))->toBeFile()
+        ->and(tempPath('out/alpha/src/Alpha.php'))->toBeFile();
 });
 
 it('rejects an unknown prefix', fn () => app(Generator::class)->generate(fixtureSource(), tempPath('sets'), ['nope']))

@@ -45,3 +45,9 @@ it('rejects a file whose prefix differs from its name', function () {
     putFile($file = tempPath('wrong/gamma.json'), file_get_contents(fixturePath('iconify-json/json/beta.json')));
     (new SetReader)->read($file, tempPath('wrong-out'));
 })->throws(RuntimeException::class, 'gamma');
+
+it('fails naming the path when the output folder cannot be created', function () {
+    putFile(tempPath('blocker'), 'not a folder');
+
+    (new SetReader)->read(fixturePath('iconify-json/json/alpha.json'), tempPath('blocker/alpha'));
+})->throws(RuntimeException::class, 'blocker/alpha');

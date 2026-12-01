@@ -33,7 +33,7 @@ final class SetGenerator
     /**
      * Generates a set's package folder, or returns null and leaves no folder when the set has no icons.
      *
-     * @throws RuntimeException When two icon names map to the same enum case name.
+     * @throws RuntimeException When two icon names map to the same enum case name, or a file cannot be written.
      */
     public function generate(string $setFile, string $outputDir, bool $listed): ?GeneratedSet
     {
@@ -57,17 +57,34 @@ final class SetGenerator
             static fn (string $file): bool => is_file("{$outputDir}/{$file}"),
         ));
 
-        $files->ensureDirectoryExists("{$outputDir}/src");
-        file_put_contents("{$outputDir}/src/{$className}.php", $this->views->make('iconify-sets::enum', [
+        $source = "{$outputDir}/src";
+
+        if (! @mkdir($source, 0755, true) && ! is_dir($source)) {
+            throw new RuntimeException("Unable to create {$source}.");
+        }
+
+        self::put("{$source}/{$className}.php", $this->views->make('iconify-sets::enum', [
             'prefix' => $data->prefix,
             'className' => $className,
             'cases' => $cases,
             'linked' => $listed && ($data->info['hidden'] ?? false) !== true,
         ])->render());
-        file_put_contents("{$outputDir}/composer.json", $this->composerJson($data));
-        file_put_contents("{$outputDir}/README.md", $this->readme($data, $className, $cases, $deprecated, $listed, $present));
+        self::put("{$outputDir}/composer.json", $this->composerJson($data));
+        self::put("{$outputDir}/README.md", $this->readme($data, $className, $cases, $deprecated, $listed, $present));
 
         return new GeneratedSet($data->prefix, $data->info['name'], $className, $outputDir, count($cases), $deprecated);
+    }
+
+    /**
+     * Writes a generated file, failing with its path instead of Laravel's pathless warning exception.
+     *
+     * @throws RuntimeException When the file cannot be written.
+     */
+    private static function put(string $path, string $contents): void
+    {
+        if (@file_put_contents($path, $contents) === false) {
+            throw new RuntimeException("Unable to write {$path}.");
+        }
     }
 
     /**
