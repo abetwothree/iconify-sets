@@ -55,6 +55,7 @@ final class SetNames
             $caseName .= $segment !== '' && ctype_digit($segment[0]) ? '_'.$segment : ucfirst($segment);
         }
 
-        return strtolower($caseName) === 'class' ? '_'.$caseName : $caseName;
+        // PHP rejects `class` as a case name and deprecates `namespace` (8.6).
+        return in_array(strtolower($caseName), ['class', 'namespace'], true) ? '_'.$caseName : $caseName;
     }
 }

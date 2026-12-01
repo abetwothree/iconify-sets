@@ -43,7 +43,7 @@ $icon->value;
 {!! $className !!}::tryFrom('{!! $prefix !!}:not-an-icon');
 ```
 
-Case names are the icon names in StudlyCase: `account-check` becomes `AccountCheck`. A part of a name that starts with a digit gets a `_` in front, so `1-2-3` becomes `_1_2_3`. Icon aliases have their own cases, so the enum can have more cases than the icon count below.
+Case names are the icon names in StudlyCase: `account-check` becomes `AccountCheck`. A part of a name that starts with a digit gets a `_` in front, so `1-2-3` becomes `_1_2_3`. The names `class` and `namespace` also get a `_` in front: `_Class` and `_Namespace`. Icon aliases have their own cases, so the enum can have more cases than the icon count below.
 
 Cases for icons that Iconify has hidden are marked `@deprecated`. They still render, but Iconify no longer lists them.
 

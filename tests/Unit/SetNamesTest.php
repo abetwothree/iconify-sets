@@ -21,4 +21,5 @@ it('maps icon names to case names', function (string $icon, string $case) {
 })->with([
     ['account-check', 'AccountCheck'], ['1-2-3', '_1_2_3'], ['123', '_123'], ['a-1', 'A_1'],
     ['a1', 'A1'], ['class', '_Class'], ['9', '_9'], ['x--y', 'XY'],
+    ['namespace', '_Namespace'], ['name-space', '_NameSpace'],
 ]);
