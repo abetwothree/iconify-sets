@@ -6,6 +6,8 @@ namespace AbeTwoThree\IconifySets;
 
 use AbeTwoThree\IconifySets\Commands\GenerateCommand;
 use AbeTwoThree\IconifySets\Source\IconifySource;
+use AbeTwoThree\IconifySets\Sync\GitHubClient;
+use AbeTwoThree\IconifySets\Sync\PackagistClient;
 use AbeTwoThree\IconifySets\Sync\SizeGuard;
 use Illuminate\Support\Facades\Config;
 use Spatie\LaravelPackageTools\Package;
@@ -26,7 +28,7 @@ class IconifySetsServiceProvider extends PackageServiceProvider
     }
 
     /**
-     * Binds the installed iconify/json source and the size guard, resolved only when first needed.
+     * Binds the installed iconify/json source, the size guard and the API clients, resolved only when first needed.
      */
     public function packageRegistered(): void
     {
@@ -34,6 +36,14 @@ class IconifySetsServiceProvider extends PackageServiceProvider
         $this->app->bind(SizeGuard::class, static fn (): SizeGuard => new SizeGuard(
             Config::integer('iconify-sets.size_limit'),
             Config::integer('iconify-sets.size_warning'),
+        ));
+        $this->app->bind(PackagistClient::class, static fn (): PackagistClient => new PackagistClient(
+            Config::string('iconify-sets.packagist.username'),
+            Config::string('iconify-sets.packagist.token'),
+        ));
+        $this->app->bind(GitHubClient::class, static fn (): GitHubClient => new GitHubClient(
+            Config::string('iconify-sets.github.token'),
+            Config::string('iconify-sets.github.repository_token'),
         ));
     }
 }

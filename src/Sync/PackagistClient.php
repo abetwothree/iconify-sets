@@ -1,0 +1,127 @@
+<?php
+
+declare(strict_types=1);
+
+namespace AbeTwoThree\IconifySets\Sync;
+
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
+use Throwable;
+
+final class PackagistClient
+{
+    /**
+     * Creates a client that authenticates Packagist writes as the given user.
+     */
+    public function __construct(
+        private readonly string $username,
+        private readonly string $token,
+    ) {}
+
+    /**
+     * Reads the newest stable release of a package from Packagist's minified Composer metadata.
+     */
+    public function latestRelease(string $package): Release
+    {
+        $response = $this->request()->get("https://repo.packagist.org/p2/{$package}.json");
+        $this->ensureSuccessful($response);
+
+        $packages = $response->json("packages.{$package}");
+        $previous = [];
+
+        foreach (is_array($packages) ? $packages : [] as $entry) {
+            if (! is_array($entry)) {
+                continue;
+            }
+
+            $previous = array_filter([...$previous, ...$entry], static fn (mixed $value): bool => $value !== '__unset');
+            $version = $previous['version'] ?? null;
+            $time = $previous['time'] ?? null;
+
+            if (is_string($version) && is_string($time) && preg_match('/^\d+(\.\d+)*$/', $version) === 1) {
+                return new Release($version, CarbonImmutable::parse($time));
+            }
+        }
+
+        throw new RuntimeException("No stable release found for {$package}.");
+    }
+
+    /**
+     * Tells whether a package is registered on Packagist.
+     */
+    public function packageExists(string $name): bool
+    {
+        $response = $this->request()->get("https://packagist.org/packages/{$name}.json");
+
+        return match (true) {
+            $response->status() === 200 => true,
+            $response->status() === 404 => false,
+            default => throw $this->failure($response),
+        };
+    }
+
+    /**
+     * Registers a repository as a new Packagist package.
+     */
+    public function createPackage(string $repositoryUrl): void
+    {
+        $this->post('https://packagist.org/api/create-package', $repositoryUrl);
+    }
+
+    /**
+     * Asks Packagist to refresh a package from its repository.
+     */
+    public function updatePackage(string $repositoryUrl): void
+    {
+        $this->post('https://packagist.org/api/update-package', $repositoryUrl);
+    }
+
+    /**
+     * Posts a repository URL to a Packagist write endpoint and requires a success status.
+     */
+    private function post(string $url, string $repositoryUrl): void
+    {
+        $response = $this->request()
+            ->withToken("{$this->username}:{$this->token}")
+            ->post($url, ['repository' => $repositoryUrl]);
+
+        if (! $response->successful() || $response->json('status') !== 'success') {
+            throw $this->failure($response);
+        }
+    }
+
+    /**
+     * Builds the shared request: user agent, timeout and retries on connection errors, 429 and 5xx.
+     */
+    private function request(): PendingRequest
+    {
+        return Http::withUserAgent('iconify-sets-sync')
+            ->acceptJson()
+            ->timeout(30)
+            ->retry([1000, 3000, 9000], when: static fn (Throwable $e): bool => $e instanceof ConnectionException
+                || ($e instanceof RequestException && ($e->response->status() === 429 || $e->response->status() >= 500)), throw: false);
+    }
+
+    /**
+     * Throws when a read response is not successful.
+     */
+    private function ensureSuccessful(Response $response): void
+    {
+        if (! $response->successful()) {
+            throw $this->failure($response);
+        }
+    }
+
+    /**
+     * Builds an exception carrying the status and body, never the token.
+     */
+    private function failure(Response $response): RuntimeException
+    {
+        return new RuntimeException("Packagist request failed with status {$response->status()}: {$response->body()}");
+    }
+}
