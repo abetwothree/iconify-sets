@@ -1,0 +1,86 @@
+name: Sync icon sets
+
+on:
+  schedule:
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run: { description: 'Generate and compare, but push nothing', type: boolean, default: false }
+      sets: { description: 'Comma-separated prefixes; empty for all sets', type: string, default: '' }
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.5', ini-values: memory_limit=-1, coverage: none }
+      - id: install
+        uses: ramsey/composer-install@v4
+      - id: update
+        name: Update iconify/json
+        run: composer update iconify/json --no-interaction --no-progress
+      - id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.ICONIFY_SETS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.ICONIFY_SETS_APP_PRIVATE_KEY }}
+          owner: iconify-set
+      - name: Authenticate git for the set repositories
+        env: { TOKEN: '${{ steps.app-token.outputs.token }}' }
+        run: git config --global url."https://x-access-token:${TOKEN}@github.com/iconify-set/".insteadOf "https://github.com/iconify-set/"
+      - id: sync
+        name: Sync
+        env:
+          ICONIFY_SETS_GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          PACKAGIST_USERNAME: ${{ secrets.PACKAGIST_USERNAME }}
+          PACKAGIST_TOKEN: ${{ secrets.PACKAGIST_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          SETS: ${{ inputs.sets }}
+        run: |
+          args=()
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          if [ -n "$SETS" ]; then args+=("--sets=$SETS"); fi
+          vendor/bin/testbench iconify-sets:sync "${args[@]}"
+      - id: commit
+        name: Commit the manifest and lock file
+        if: success() && !inputs.dry_run && !inputs.sets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sets-manifest.json composer.lock
+          git diff --cached --quiet || { git commit -m "Sync iconify/json $(jq -r .iconify_json sets-manifest.json)" && git push; }
+      - name: Close the failure issue
+        if: success()
+        env: { GH_TOKEN: '${{ github.token }}', RUN_URL: '${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}' }
+        run: .github/scripts/sync-issue.sh close
+      - name: Open or update the failure issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OUTCOMES: |
+            Install dependencies=${{ steps.install.outcome }}
+            Update iconify/json=${{ steps.update.outcome }}
+            Create GitHub App token=${{ steps.app-token.outcome }}
+            Sync=${{ steps.sync.outcome }}
+            Commit the manifest and lock file=${{ steps.commit.outcome }}
+        run: .github/scripts/sync-issue.sh open
+      - name: Ping the heartbeat
+        if: success()
+        env: { HEARTBEAT_URL: '${{ secrets.HEARTBEAT_URL }}' }
+        run: curl -fsS -m 10 --retry 5 "$HEARTBEAT_URL"
+      - name: Ping the heartbeat failure
+        if: failure()
+        env: { HEARTBEAT_URL: '${{ secrets.HEARTBEAT_URL }}' }
+        run: curl -fsS -m 10 --retry 5 "$HEARTBEAT_URL/fail"
