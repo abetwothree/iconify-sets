@@ -70,7 +70,7 @@ jobs:
           git diff --cached --quiet || { git commit -m "Sync iconify/json $(jq -r .iconify_json sets-manifest.json)" && git push; }
       - id: heartbeat
         name: Ping the heartbeat
-        if: success()
+        if: success() && !inputs.dry_run && !inputs.sets
         env: { HEARTBEAT_URL: '${{ secrets.HEARTBEAT_URL }}' }
         run: curl -fsS -m 10 --retry 5 "$HEARTBEAT_URL"
       - id: heartbeat-failure
