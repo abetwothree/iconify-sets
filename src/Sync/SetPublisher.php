@@ -69,6 +69,7 @@ final class SetPublisher
                 return PublishOutcome::WouldRelease;
             }
 
+            $this->github->setTopics($this->organization, $prefix);
             $repository->commitTagAndPush("Update to iconify/json {$version}", $version);
 
             $this->notifyPackagist($package, $url);

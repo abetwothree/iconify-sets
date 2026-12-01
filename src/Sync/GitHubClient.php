@@ -37,7 +37,7 @@ final class GitHubClient
     }
 
     /**
-     * Creates a public set repository, tolerating one that already exists, and sets its topics.
+     * Creates a public set repository, tolerating one that already exists.
      */
     public function createRepository(string $organization, string $name, string $description, string $homepage): void
     {
@@ -56,8 +56,14 @@ final class GitHubClient
         if (! $response->successful() && ! $exists) {
             throw $this->failure($response);
         }
+    }
 
-        $topics = $this->request($this->token)->put("/repos/{$organization}/{$name}/topics", [
+    /**
+     * Replaces a set repository's topics; safe to repeat, so a failed earlier attempt is repaired.
+     */
+    public function setTopics(string $owner, string $name): void
+    {
+        $topics = $this->request($this->token)->put("/repos/{$owner}/{$name}/topics", [
             'names' => ['iconify', 'icons', 'php', 'enum'],
         ]);
 
@@ -71,23 +77,28 @@ final class GitHubClient
      */
     public function ensureIssue(string $repository, string $title, string $body, string $label): bool
     {
-        $existing = $this->request($this->repositoryToken)->get("/repos/{$repository}/issues", [
-            'state' => 'all',
-            'labels' => $label,
-            'per_page' => 100,
-        ]);
+        $page = 1;
 
-        if (! $existing->successful()) {
-            throw $this->failure($existing);
-        }
+        do {
+            $existing = $this->request($this->repositoryToken)->get("/repos/{$repository}/issues", [
+                'state' => 'all',
+                'labels' => $label,
+                'per_page' => 100,
+                'page' => $page++,
+            ]);
 
-        $issues = $existing->json();
-
-        foreach (is_array($issues) ? $issues : [] as $issue) {
-            if (is_array($issue) && ($issue['title'] ?? null) === $title) {
-                return false;
+            if (! $existing->successful()) {
+                throw $this->failure($existing);
             }
-        }
+
+            $issues = $existing->json();
+
+            foreach (is_array($issues) ? $issues : [] as $issue) {
+                if (is_array($issue) && ($issue['title'] ?? null) === $title) {
+                    return false;
+                }
+            }
+        } while (str_contains($existing->header('Link'), 'rel="next"'));
 
         $created = $this->request($this->repositoryToken)->post("/repos/{$repository}/issues", [
             'title' => $title,

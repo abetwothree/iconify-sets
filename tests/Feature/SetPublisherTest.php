@@ -38,6 +38,8 @@ it('releases a set whose repository exists but is still empty', function () {
     expect(app(SetPublisher::class)->publish($this->set, '2.2.999', false))->toBe(PublishOutcome::Released)
         ->and(git($bare, 'tag'))->toBe('2.2.999');
     Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/api/create-package'));
+    Http::assertSent(fn (Request $r) => $r->method() === 'PUT' && str_ends_with($r->url(), '/repos/iconify-set/alpha/topics')
+        && $r['names'] === ['iconify', 'icons', 'php', 'enum']);
 });
 
 it('updates Packagist after releasing a changed set', function () {
