@@ -26,10 +26,9 @@ vendor/bin/testbench iconify-sets:generate --sets=mdi,fluent-emoji
 
 `.github/workflows/sync.yml` runs `iconify-sets:sync` daily, and on manual dispatch with the inputs `dry_run` and `sets`.
 
-- Compares the latest `iconify/json` on Packagist with the version recorded in `sets-manifest.json`. Nothing new means
-  a no-op run.
-- Updates `iconify/json` and generates every set.
-- Skips sets whose content hash matches the manifest.
+- Updates `iconify/json` to its latest release, then compares the installed version with the one recorded in
+  `sets-manifest.json`. A version already synced means a no-op run.
+- Generates every set and skips sets whose content hash matches the manifest.
 - Pushes each changed set to its `iconify-set/<prefix>` repository, tags it with the `iconify/json` version and
   notifies Packagist. A new prefix gets a new repository and Packagist package.
 - Commits the manifest and `composer.lock` here when every set succeeded. Dry runs and runs filtered with `sets`
@@ -39,21 +38,25 @@ vendor/bin/testbench iconify-sets:generate --sets=mdi,fluent-emoji
 
 - [ ] Make this repository public.
 - [ ] Create the `iconify-set` organization.
-- [ ] Create a GitHub App with Contents (write), Administration (write) and Metadata (read), and install it on the
-      organization.
+- [ ] Create a GitHub App with Contents (write), Administration (write) and Metadata (read). Install it on the
+      `iconify-set` organization with access to "All repositories", so it reaches the repositories it creates.
 - [ ] Set the repository variable `ICONIFY_SETS_APP_CLIENT_ID` to the App's Client ID.
 - [ ] Set the repository secrets `ICONIFY_SETS_APP_PRIVATE_KEY`, `PACKAGIST_USERNAME`, `PACKAGIST_TOKEN` (the main
       token) and `HEARTBEAT_URL`.
 - [ ] Create a [healthchecks.io](https://healthchecks.io) check with a 1-day period and a 1-day grace period. Its ping
       URL is `HEARTBEAT_URL`.
 - [ ] Create the `set-removed` label: `gh label create set-removed --color FBCA04`.
+- [ ] If `main` is protected, allow GitHub Actions to push to it, so the workflow can commit the manifest.
 
 ## First rollout
 
 1. Run the workflow with `dry_run: true`.
 2. Run it with `sets: academicons,mdi`.
 3. Check both sets on Packagist, then run `composer require iconify-set/mdi` in a scratch project.
-4. Run it for all sets. If rate limits cut it short, run it again. Runs are safe to repeat.
+4. Create the other sets in batches with the `sets` input, for example 50 prefixes per run. GitHub App installation
+   tokens last 60 minutes, and GitHub limits repository creation (about 500 content-creating requests per hour), so
+   one run cannot create every set. A run cut off partway finishes on the next run. Runs are safe to repeat.
+5. Run it for all sets to record the manifest.
 
 ## Alerts
 
@@ -61,5 +64,7 @@ vendor/bin/testbench iconify-sets:generate --sets=mdi,fluent-emoji
   failed step and sets. Fix the cause and re-run the workflow. The next successful run closes the issue.
 - **`set-removed` issue.** Iconify dropped a set. Its repository and versions stay. Abandon the package on Packagist
   by hand, then close the issue.
+- **Size warnings.** The run summary lists files over 95 MiB, close to GitHub's 100 MiB file limit. `fluent-emoji` is
+  already over it, so its warning appears on every run and is not news.
 - **Heartbeat email.** healthchecks.io got no ping, or a failure ping. Check that Actions and the schedule are enabled,
   then look at the latest run.
