@@ -31,3 +31,8 @@ it('lists prefixes from a path holding glob characters', function () {
     expect($source->prefixes())->toBe(['alpha', 'beta'])
         ->and($source->setPath('alpha'))->toBe("{$dir}/json/alpha.json");
 });
+
+it('fails instead of listing no sets when the json folder cannot be read', function () {
+    expect(fn () => (new IconifySource(tempPath('missing'), '1.0.0'))->prefixes())
+        ->toThrow(RuntimeException::class, 'Could not read the set files');
+});

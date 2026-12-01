@@ -48,14 +48,22 @@ final class IconifySource
      * Lists every set prefix that has a file under json/, in byte order.
      *
      * @return list<string>
+     *
+     * @throws RuntimeException When the json/ folder cannot be read.
      */
     public function prefixes(): array
     {
         // scandir, not glob, so brackets or asterisks in the install path are not read as a pattern.
         $files = @scandir($this->path.'/json');
+
+        // An unreadable folder must not look like every set was removed.
+        if ($files === false) {
+            throw new RuntimeException("Could not read the set files in {$this->path}/json.");
+        }
+
         $prefixes = [];
 
-        foreach ($files === false ? [] : $files as $file) {
+        foreach ($files as $file) {
             if (! str_starts_with($file, '.') && str_ends_with($file, '.json') && is_file($this->path.'/json/'.$file)) {
                 $prefixes[] = substr($file, 0, -5);
             }
