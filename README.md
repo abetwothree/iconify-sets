@@ -2,7 +2,7 @@
 
 Splits the [`iconify/json`](https://github.com/iconify/icon-sets) collection into one Composer package per icon set,
 published as [`iconify-set/*`](https://packagist.org/packages/iconify-set/) on Packagist. A daily workflow keeps them
-current. The design is in [the spec](docs/superpowers/specs/2026-12-01-iconify-set-packages-design.md).
+current.
 
 ## What a set package contains
 
