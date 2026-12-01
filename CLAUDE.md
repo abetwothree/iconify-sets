@@ -10,7 +10,7 @@ The `abetwothree/iconify-sets` takes the [iconify/json](https://packagist.org/pa
 
 It is a tool, not a library: nothing installs it. It generates one package per set (`iconify-set/{prefix}`, with a PHP enum and the set's JSON files), and a scheduled GitHub Actions sync pushes each changed set to its own repository in the `iconify-set` GitHub organization and tags it with the `iconify/json` version.
 
-- The design is in [docs/superpowers/specs/2026-12-01-iconify-set-packages-design.md](docs/superpowers/specs/2026-12-01-iconify-set-packages-design.md).
+- The design spec and plan live in the git-ignored `docs/superpowers/` folder on the maintainer's machine.
 - This repository's code lives in `AbeTwoThree\IconifySets\`. The `IconifySet\` namespace belongs to the generated sets only.
 - Generated set code must run on PHP 8.1, even though this repository requires PHP 8.4.
 - Generated output goes to `sets/`, which is never committed.
