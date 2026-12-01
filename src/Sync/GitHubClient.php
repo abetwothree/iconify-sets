@@ -73,7 +73,7 @@ final class GitHubClient
     }
 
     /**
-     * Opens an issue unless one with the same title and label already exists; true when it was created.
+     * Opens an issue unless an open one with the same title and label exists; true when it was created.
      */
     public function ensureIssue(string $repository, string $title, string $body, string $label): bool
     {
@@ -81,7 +81,8 @@ final class GitHubClient
 
         do {
             $existing = $this->request($this->repositoryToken)->get("/repos/{$repository}/issues", [
-                'state' => 'all',
+                // Open only: a closed issue from an earlier removal must not silence a new one.
+                'state' => 'open',
                 'labels' => $label,
                 'per_page' => 100,
                 'page' => $page++,

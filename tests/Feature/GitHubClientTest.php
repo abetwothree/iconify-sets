@@ -63,7 +63,7 @@ it('creates an issue only once per title', function () {
     expect($client->ensureIssue('abetwothree/iconify-sets', 'Icon set removed: gone', 'b', 'set-removed'))->toBeFalse()
         ->and($client->ensureIssue('abetwothree/iconify-sets', 'Icon set removed: old', 'b', 'set-removed'))->toBeTrue();
     Http::assertSent(fn (Request $r) => $r->method() === 'POST' && $r['labels'] === ['set-removed'] && $r->header('Authorization') === ['Bearer repo-token']);
-    Http::assertSent(fn (Request $r) => $r->method() === 'GET' && str_contains($r->url(), 'state=all') && str_contains($r->url(), 'labels=set-removed')
+    Http::assertSent(fn (Request $r) => $r->method() === 'GET' && str_contains($r->url(), 'state=open') && str_contains($r->url(), 'labels=set-removed')
         && str_contains($r->url(), 'per_page=100'));
 });
 
