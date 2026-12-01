@@ -55,6 +55,40 @@ it('fails a set whose folder holds unrelated files and leaves those files in pla
         ->and(tempPath('out/beta/src/Beta.php'))->toBeFile();
 })->with([[[]], [['alpha', 'beta']]]);
 
+it('keeps a set folder whose composer.json cannot be read', function () {
+    putFile($composer = tempPath('out/alpha/composer.json'), '{"type": "iconify-set"}');
+    chmod($composer, 0000);
+
+    try {
+        $result = app(Generator::class)->generate(fixtureSource(), tempPath('out'), ['alpha']);
+    } finally {
+        chmod($composer, 0644);
+    }
+
+    expect($result->failed['alpha'])->toContain('not a generated icon set')
+        ->and($composer)->toBeFile();
+});
+
+it('removes set folders only inside an output root with glob characters', function () {
+    putFile(tempPath('sets1/stale/composer.json'), '{"type": "iconify-set"}');
+    putFile(tempPath('sets[1]/stale/composer.json'), '{"type": "iconify-set"}');
+
+    app(Generator::class)->generate(fixtureSource(), tempPath('sets[1]'));
+
+    expect(tempPath('sets1/stale/composer.json'))->toBeFile()
+        ->and(tempPath('sets[1]/stale'))->not->toBeDirectory()
+        ->and(tempPath('sets[1]/alpha/src/Alpha.php'))->toBeFile();
+});
+
+it('keeps existing sets when the collection listing cannot be read', function () {
+    $source = writeSource($dir = tempPath('broken-listing'), ['alpha']);
+    putFile("{$dir}/collections.json", 'not json');
+    putFile(tempPath('sets/stale/composer.json'), '{"type": "iconify-set"}');
+
+    expect(fn () => app(Generator::class)->generate($source, tempPath('sets')))->toThrow(RuntimeException::class)
+        ->and(tempPath('sets/stale/composer.json'))->toBeFile();
+});
+
 it('rejects an unknown prefix', fn () => app(Generator::class)->generate(fixtureSource(), tempPath('sets'), ['nope']))
     ->throws(InvalidArgumentException::class, 'Unknown icon set prefix: nope');
 

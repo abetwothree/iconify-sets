@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AbeTwoThree\IconifySets\Sets;
 
 use AbeTwoThree\IconifySets\Source\IconifySource;
+use DirectoryIterator;
 use Illuminate\Filesystem\Filesystem;
 use InvalidArgumentException;
 use RuntimeException;
@@ -42,13 +43,14 @@ final class Generator
 
         $selected = $only === [] ? $all : array_values(array_intersect($all, $only));
         $files = new Filesystem;
+        // Read before deleting, so a broken listing fails the run without wiping the packages.
+        $listed = $source->listedPrefixes();
 
         if ($only === []) {
             $this->deleteSetFolders($files, $outputRoot);
         }
 
         $files->ensureDirectoryExists($outputRoot);
-        $listed = $source->listedPrefixes();
         $generated = [];
         $skipped = [];
         $failed = [];
@@ -86,8 +88,15 @@ final class Generator
      */
     private function deleteSetFolders(Filesystem $files, string $outputRoot): void
     {
-        foreach (glob("{$outputRoot}/*", GLOB_ONLYDIR) ?: [] as $directory) {
-            if (SetFolder::isGenerated($directory)) {
+        if (! is_dir($outputRoot)) {
+            return;
+        }
+
+        // Enumerated literally: glob would read brackets in the root path as a pattern.
+        foreach (new DirectoryIterator($outputRoot) as $entry) {
+            $directory = $entry->getPathname();
+
+            if (! $entry->isDot() && $entry->isDir() && SetFolder::isGenerated($directory)) {
                 $files->deleteDirectory($directory);
             }
         }
