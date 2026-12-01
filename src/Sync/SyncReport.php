@@ -10,6 +10,8 @@ final class SyncReport
 
     public private(set) bool $noop = false;
 
+    public private(set) bool $manifestSaved = false;
+
     /** @var array<string, PublishOutcome> */
     public private(set) array $outcomes = [];
 
@@ -38,6 +40,14 @@ final class SyncReport
     public function markNoop(): void
     {
         $this->noop = true;
+    }
+
+    /**
+     * Records that the run saved the manifest, so the workflow commits it even if the run then fails on lag.
+     */
+    public function markManifestSaved(): void
+    {
+        $this->manifestSaved = true;
     }
 
     /**

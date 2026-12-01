@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Http;
 
 beforeEach(fn () => setUpSync($this));
 
+afterEach(fn () => putenv('GITHUB_OUTPUT'));
+
 it('succeeds and writes the report and the step summary', function () {
     putenv('GITHUB_STEP_SUMMARY='.($summary = tempPath('summary.md')));
 
@@ -50,3 +52,12 @@ it('rejects an empty sets list instead of running a full sync', function () {
 
     Http::assertNothingSent();
 });
+
+it('tells the workflow whether it saved the manifest', function (array $options, string $line) {
+    putenv('GITHUB_OUTPUT='.($output = tempPath('github-output')));
+    putFile($output, "earlier=1\n");
+
+    $this->artisan('iconify-sets:sync', $options)->assertSuccessful();
+
+    expect(file_get_contents($output))->toBe("earlier=1\n{$line}\n");
+})->with([[[], 'manifest_saved=true'], [['--dry-run' => true], 'manifest_saved=false']]);

@@ -58,6 +58,7 @@ class SyncCommand extends Command
 
         $this->writeReport($markdown);
         $this->appendStepSummary($markdown);
+        $this->appendStepOutput('manifest_saved', $report->manifestSaved ? 'true' : 'false');
         $this->line($markdown);
 
         foreach ($report->failures as $prefix => $message) {
@@ -106,6 +107,18 @@ class SyncCommand extends Command
 
         if (is_string($summary) && $summary !== '') {
             file_put_contents($summary, $markdown, FILE_APPEND);
+        }
+    }
+
+    /**
+     * Sets a GitHub Actions step output when running there, for the workflow's later steps to read.
+     */
+    private function appendStepOutput(string $name, string $value): void
+    {
+        $output = getenv('GITHUB_OUTPUT');
+
+        if (is_string($output) && $output !== '') {
+            file_put_contents($output, "{$name}={$value}\n", FILE_APPEND);
         }
     }
 }

@@ -70,6 +70,7 @@ final class SyncRunner
 
         if ($options->isFull() && $report->failures === []) {
             $manifest->withIconifyJson($version)->save($this->manifestPath);
+            $report->markManifestSaved();
         }
 
         $this->checkLag($report, $version);

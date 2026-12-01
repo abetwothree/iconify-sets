@@ -21,6 +21,9 @@ class TestCase extends Orchestra
 
     protected static string $tempRoot = '';
 
+    /**
+     * Gives the test its own temp root, blocks stray HTTP requests and clears the GitHub Actions variables.
+     */
     protected function setUp(): void
     {
         self::$tempRoot = sys_get_temp_dir().'/iconify-sets-'.getmypid().'-'.uniqid();
@@ -30,8 +33,12 @@ class TestCase extends Orchestra
 
         Http::preventStrayRequests();
         putenv('GITHUB_STEP_SUMMARY');
+        putenv('GITHUB_OUTPUT');
     }
 
+    /**
+     * Deletes the test's temp root.
+     */
     protected function tearDown(): void
     {
         parent::tearDown();

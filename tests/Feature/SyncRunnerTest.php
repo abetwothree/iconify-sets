@@ -16,7 +16,8 @@ it('releases every set on the first full run and saves the manifest', function (
     $report = runSync();
 
     expect($report->outcomes)->toBe(['alpha' => PublishOutcome::Released, 'beta' => PublishOutcome::Released, 'hidden-set' => PublishOutcome::Released])
-        ->and($report->skippedEmpty)->toBe(['empty'])->and($report->failed())->toBeFalse();
+        ->and($report->skippedEmpty)->toBe(['empty'])->and($report->failed())->toBeFalse()
+        ->and($report->manifestSaved)->toBeTrue();
     $manifest = Manifest::load(config('iconify-sets.manifest_path'));
     expect($manifest->iconifyJson)->toBe('2.2.999')->and(array_keys($manifest->sets))->toBe(['alpha', 'beta', 'hidden-set']);
 });
@@ -46,7 +47,8 @@ it('collects a failing set, keeps going, and saves no manifest', function () {
     $report = runSync();
 
     expect($report->failures)->toHaveKey('beta')->and($report->outcomes)->toHaveKeys(['alpha', 'hidden-set'])
-        ->and($report->failed())->toBeTrue()->and(config('iconify-sets.manifest_path'))->not->toBeFile();
+        ->and($report->failed())->toBeTrue()->and(config('iconify-sets.manifest_path'))->not->toBeFile()
+        ->and($report->manifestSaved)->toBeFalse();
 });
 
 it('fails a set that cannot be generated and releases the others', function () {
@@ -96,7 +98,9 @@ it('reports a run more than three days behind Packagist', function (string $rele
 
     $report = runSync();
 
-    expect($report->lag !== null)->toBe($behind)->and($report->failed())->toBe($behind);
+    // The manifest is saved even when the run then fails on lag, so the workflow still commits it.
+    expect($report->lag !== null)->toBe($behind)->and($report->failed())->toBe($behind)
+        ->and($report->manifestSaved)->toBeTrue();
 })->with([['2026-11-27T00:00:00+00:00', true], ['2026-11-29T00:00:00+00:00', false]]);
 
 it('defers sets whose tag already exists and keeps their manifest entry', function () {
