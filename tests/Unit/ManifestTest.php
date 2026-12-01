@@ -23,6 +23,14 @@ it('round-trips the manifest and starts empty when missing', function () {
         ->and(str_ends_with((string) file_get_contents($path), "}\n"))->toBeTrue();
 });
 
+it('keeps numeric prefixes when adding sets', function () {
+    $manifest = (new Manifest(null, []))
+        ->withSet('123', $first = new ManifestEntry('a', '1'))
+        ->withSet('mdi', new ManifestEntry('b', '1'));
+
+    expect($manifest->entry('123'))->toBe($first);
+});
+
 it('rejects a malformed manifest', function (string $contents) {
     putFile($path = tempPath('bad.json'), $contents);
 

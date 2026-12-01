@@ -87,7 +87,11 @@ final readonly class Manifest
      */
     public function withSet(string $prefix, ManifestEntry $entry): self
     {
-        return new self($this->iconifyJson, [...$this->sets, $prefix => $entry]);
+        // Spreading would renumber an integer key such as a numeric prefix.
+        $sets = $this->sets;
+        $sets[$prefix] = $entry;
+
+        return new self($this->iconifyJson, $sets);
     }
 
     /**
