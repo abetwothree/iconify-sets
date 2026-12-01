@@ -8,6 +8,7 @@ use AbeTwoThree\IconifySets\Source\IconifySource;
 use Illuminate\Filesystem\Filesystem;
 use InvalidArgumentException;
 use RuntimeException;
+use Throwable;
 
 final class Generator
 {
@@ -20,6 +21,7 @@ final class Generator
      * Generates the chosen sets, or every set when none are chosen, under the output root.
      *
      * A full run empties the output root first; a filtered run replaces only the chosen set folders.
+     * A set that fails to generate leaves no folder and is reported, while the other sets still generate.
      *
      * @param  list<string>  $only  Prefixes to generate; empty means all.
      *
@@ -49,9 +51,19 @@ final class Generator
         $listed = $source->listedPrefixes();
         $generated = [];
         $skipped = [];
+        $failed = [];
 
         foreach ($selected as $prefix) {
-            $set = $this->sets->generate($source->setPath($prefix), "{$outputRoot}/{$prefix}", in_array($prefix, $listed, true));
+            $outputDir = "{$outputRoot}/{$prefix}";
+
+            try {
+                $set = $this->sets->generate($source->setPath($prefix), $outputDir, in_array($prefix, $listed, true));
+            } catch (Throwable $e) {
+                $files->deleteDirectory($outputDir);
+                $failed[$prefix] = $e->getMessage();
+
+                continue;
+            }
 
             if ($set === null) {
                 $skipped[] = $prefix;
@@ -60,7 +72,7 @@ final class Generator
             }
         }
 
-        return new GenerationResult($generated, $skipped);
+        return new GenerationResult($generated, $skipped, $failed);
     }
 
     /**

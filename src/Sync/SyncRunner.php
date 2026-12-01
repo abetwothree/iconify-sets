@@ -52,6 +52,10 @@ final class SyncRunner
         $result = $this->generator->generate($this->source, $this->outputPath, $options->sets);
         $report->skipEmpty($result->skippedEmpty);
 
+        foreach ($result->failed as $prefix => $message) {
+            $report->fail($prefix, $message);
+        }
+
         if ($options->isFull()) {
             $manifest = $this->markRemovedSets($manifest, $report);
         }

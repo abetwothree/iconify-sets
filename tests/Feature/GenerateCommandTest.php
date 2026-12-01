@@ -27,3 +27,14 @@ it('generates every set into the configured folder by default and lists skipped 
 
     expect(tempPath('sets/hidden-set'))->toBeDirectory();
 });
+
+it('prints each set that failed, generates the rest and fails', function () {
+    $source = writeSource($dir = tempPath('bad-source'), ['alpha']);
+    writeSetFile("{$dir}/json/gamma.json", 'other', ['icon']);
+    $this->app->instance(IconifySource::class, $source);
+
+    $this->artisan('iconify-sets:generate', ['--output' => tempPath('out')])
+        ->expectsOutputToContain('gamma: Set file')->assertFailed();
+
+    expect(tempPath('out/alpha/src/Alpha.php'))->toBeFile()->and(tempPath('out/gamma'))->not->toBeDirectory();
+});

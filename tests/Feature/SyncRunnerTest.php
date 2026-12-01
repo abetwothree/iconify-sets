@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use AbeTwoThree\IconifySets\Source\IconifySource;
 use AbeTwoThree\IconifySets\Sync\Manifest;
 use AbeTwoThree\IconifySets\Sync\ManifestEntry;
 use AbeTwoThree\IconifySets\Sync\PublishOutcome;
@@ -46,6 +47,17 @@ it('collects a failing set, keeps going, and saves no manifest', function () {
 
     expect($report->failures)->toHaveKey('beta')->and($report->outcomes)->toHaveKeys(['alpha', 'hidden-set'])
         ->and($report->failed())->toBeTrue()->and(config('iconify-sets.manifest_path'))->not->toBeFile();
+});
+
+it('fails a set that cannot be generated and releases the others', function () {
+    $source = writeSource($dir = tempPath('bad-source'), ['alpha', 'beta']);
+    writeSetFile("{$dir}/json/gamma.json", 'other', ['icon']);
+    app()->instance(IconifySource::class, $source);
+    $report = runSync();
+
+    expect($report->failures)->toBe(['gamma' => "Set file [{$dir}/json/gamma.json] does not declare the prefix [gamma]."])
+        ->and($report->outcomes)->toBe(['alpha' => PublishOutcome::Released, 'beta' => PublishOutcome::Released])
+        ->and(config('iconify-sets.manifest_path'))->not->toBeFile();
 });
 
 it('fails oversized sets', function () {

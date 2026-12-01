@@ -21,7 +21,7 @@ class GenerateCommand extends Command
     protected $description = 'Generate set packages from the installed iconify/json';
 
     /**
-     * Generates the chosen sets, or all of them, and prints one line per set.
+     * Generates the chosen sets, or all of them, prints one line per set, and fails when any set failed.
      */
     public function handle(Generator $generator, IconifySource $source): int
     {
@@ -48,7 +48,11 @@ class GenerateCommand extends Command
             $this->line("{$prefix} → skipped (no icons)");
         }
 
-        return self::SUCCESS;
+        foreach ($result->failed as $prefix => $message) {
+            $this->error("{$prefix}: {$message}");
+        }
+
+        return $result->failed === [] ? self::SUCCESS : self::FAILURE;
     }
 
     /**

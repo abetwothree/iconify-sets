@@ -48,3 +48,15 @@ it('writes nothing when two prefixes map to one class name', function () {
 
     expect(tempPath('sets'))->not->toBeDirectory();
 });
+
+it('fails only the set that cannot be generated and generates the others', function () {
+    $source = writeSource($dir = tempPath('bad-source'), ['alpha', 'beta']);
+    writeSetFile("{$dir}/json/gamma.json", 'other', ['icon']);
+
+    $result = app(Generator::class)->generate($source, tempPath('sets'));
+
+    expect(array_keys($result->generated))->toBe(['alpha', 'beta'])
+        ->and($result->failed)->toBe(['gamma' => "Set file [{$dir}/json/gamma.json] does not declare the prefix [gamma]."])
+        ->and(tempPath('sets/gamma'))->not->toBeDirectory()
+        ->and(tempPath('sets/alpha/src/Alpha.php'))->toBeFile();
+});
