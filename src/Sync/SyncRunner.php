@@ -150,10 +150,13 @@ final class SyncRunner
 
         $hash = $this->hasher->hash($set->path);
 
-        if ($manifest->entry($prefix)?->hash === $hash) {
+        $entry = $manifest->entry($prefix);
+
+        if ($entry?->hash === $hash) {
             $report->record($prefix, PublishOutcome::Unchanged);
 
-            return $manifest;
+            // A set Iconify brought back unchanged is active again, so a later removal alerts anew.
+            return $entry->removed ? $manifest->withSet($prefix, new ManifestEntry($entry->hash, $entry->version)) : $manifest;
         }
 
         $outcome = $this->publisher->publish($set, $version, $dryRun);

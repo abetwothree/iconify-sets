@@ -158,3 +158,16 @@ it('fails a set with a numeric prefix that cannot be generated', function () {
     expect($report->failures)->toBe(['123' => "Set file [{$dir}/json/123.json] does not declare the prefix [123]."])
         ->and($report->outcomes)->toBe(['alpha' => PublishOutcome::Released]);
 });
+
+it('reactivates a removed set that returns unchanged without publishing it', function () {
+    runSync();
+    $path = config('iconify-sets.manifest_path');
+    $entry = Manifest::load($path)->entry('alpha');
+    Manifest::load($path)->withIconifyJson('2.2.998')->withSet('alpha', $entry->withRemoved())->save($path);
+    $setRequests = fn () => Http::recorded(fn (Request $r) => str_contains($r->url(), 'api.github.com/repos/iconify-set/'))->count();
+    $before = $setRequests();
+    $report = runSync();
+
+    expect($report->outcomes['alpha'])->toBe(PublishOutcome::Unchanged)->and($setRequests())->toBe($before)
+        ->and(Manifest::load($path)->entry('alpha'))->toEqual($entry);
+});
