@@ -206,16 +206,18 @@ final class SetGenerator
         $visible = [];
 
         foreach ($cases as $case) {
-            $visible[$case['name']] = ! $case['hidden'];
+            if (! $case['hidden']) {
+                $visible[] = $case['name'];
+            }
         }
 
         foreach ($info['samples'] ?? [] as $sample) {
-            if ($visible[$sample] ?? false) {
+            if (in_array($sample, $visible, true)) {
                 return $sample;
             }
         }
 
-        return array_search(true, $visible, true) ?: $cases[0]['name'];
+        return $visible[0] ?? $cases[0]['name'];
     }
 
     /**

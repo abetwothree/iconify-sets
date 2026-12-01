@@ -63,3 +63,19 @@ it('fails when two icons map to one case name', function () {
     writeSetFile(tempPath('clash/clash.json'), 'clash', ['x-y', 'x--y']);
     app(SetGenerator::class)->generate(tempPath('clash/clash.json'), tempPath('sets/clash'), true);
 })->throws(RuntimeException::class, "'x-y' and 'x--y'");
+
+it('picks a numeric icon as the README sample when the set has no samples', function () {
+    writeSetFile(tempPath('num/num.json'), 'num', ['123', 'arrow']);
+    $set = app(SetGenerator::class)->generate(tempPath('num/num.json'), tempPath('sets/num'), false);
+    $readme = file_get_contents($set->path.'/README.md');
+
+    expect($readme)->toContain('Num::_123;')->toContain("'num:123'");
+});
+
+it('skips a hidden first entry when picking the README sample', function () {
+    writeSetFile(tempPath('hid/hid.json'), 'hid', ['1', 'b'], hidden: ['1']);
+    $set = app(SetGenerator::class)->generate(tempPath('hid/hid.json'), tempPath('sets/hid'), true);
+    $readme = file_get_contents($set->path.'/README.md');
+
+    expect($readme)->toContain('Hid::B;')->toContain("'hid:b'")->not->toContain('Hid::_1;');
+});

@@ -87,17 +87,24 @@ function relativeFiles(string $dir): array
 }
 
 /**
- * Writes a minimal valid set file with the given icon names.
+ * Writes a minimal valid set file with the given icon names, optionally hiding some and listing samples.
  *
  * @param  list<string>  $icons
+ * @param  list<string>  $hidden  Icon names to mark hidden.
+ * @param  list<string>  $samples  Names for info.samples; omitted when empty.
  */
-function writeSetFile(string $path, string $prefix, array $icons): void
+function writeSetFile(string $path, string $prefix, array $icons, array $hidden = [], array $samples = []): void
 {
-    $bodies = array_fill_keys($icons, ['body' => '<path d="M0 0h1v1z"/>']);
+    $bodies = [];
+
+    foreach ($icons as $icon) {
+        $bodies[$icon] = ['body' => '<path d="M0 0h1v1z"/>'] + (in_array($icon, $hidden, true) ? ['hidden' => true] : []);
+    }
 
     putFile($path, json_encode([
         'prefix' => $prefix,
-        'info' => ['name' => ucfirst($prefix), 'author' => ['name' => 'Author'], 'license' => ['title' => 'MIT']],
+        'info' => ['name' => ucfirst($prefix), 'author' => ['name' => 'Author'], 'license' => ['title' => 'MIT']]
+            + ($samples === [] ? [] : ['samples' => $samples]),
         'icons' => (object) $bodies,
         'width' => 24,
         'height' => 24,
