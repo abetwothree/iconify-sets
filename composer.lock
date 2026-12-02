@@ -1092,7 +1092,8 @@
                 "issues": "https://github.com/iconify/icon-sets/issues",
                 "source": "https://github.com/iconify/icon-sets/tree/2.2.565"
             },
-            "time": "2026-12-01T14:11:57+00:00"
+            "time": "2026-12-01T14:11:57+00:00",
+            "published-time": "2026-12-01T14:12:16+00:00"
         },
         {
             "name": "laravel/framework",
@@ -10820,5 +10821,5 @@
         "php": "*"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
