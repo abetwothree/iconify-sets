@@ -27,7 +27,7 @@ It is a tool, not a library: nothing installs it. It generates one package per s
 
 ## Read Me
 
-The `README.md` at the root of the directory is meant to be a brief overview of the project: what it generates, how the sync works, and the one-time setup the sync needs.
+The `README.md` at the root of the directory is meant to be a brief overview of the project: what it generates and how the sync works. Setup, rollout and alerts live in `.github/MAINTAINING.md`.
 
 For the key capabilities, they should be extremely brief. Avoid going into any programming details or implementation specifics. If it cannot fit on a single line and quickly scanned, it is way too much detail for the README.
 
