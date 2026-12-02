@@ -17,11 +17,11 @@
         }
     ],
     "require": {
-        "php": "^8.4",
+        "php": "*",
         "iconify/json": "^2.2",
-        "laravel/framework": "^13.0",
+        "laravel/framework": "^13.45",
         "pcrov/jsonreader": "^1.0",
-        "spatie/laravel-package-tools": "^1.16"
+        "spatie/laravel-package-tools": "^1.93"
     },
     "require-dev": {
         "larastan/larastan": "^3.15",
