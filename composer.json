@@ -60,7 +60,9 @@
             "@php vendor/bin/pint --ansi",
             "@php vendor/bin/phpstan analyse --verbose --ansi --memory-limit=-1"
         ],
-        "clear": "@php vendor/bin/testbench package:purge-skeleton --ansi"
+        "clear": "@php vendor/bin/testbench package:purge-skeleton --ansi",
+        "update": "composer require $(composer show -s --format=json | jq '.requires | keys | map(.+\"\") | add' -r)",
+        "update-dev": "composer require --dev $(composer show -s --format=json | jq '.devRequires | keys | map(.+\"\") | add' -r)"
     },
     "config": {
         "sort-packages": true,
