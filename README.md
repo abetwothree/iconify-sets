@@ -12,6 +12,8 @@ Each package holds a PHP enum of every icon name in the set and the set's Iconif
 composer require iconify-set/mdi
 ```
 
+These icon composer PHP packages are _mainly_ meant for projects using [Laravel Iconify API](https://github.com/abetwothree/laravel-iconify-api) to use their Laravel application as the source of Iconify icons SVGs.
+
 Report problems with a set package in this repository's issues. Issues are off in the set repositories.
 
 ## Local commands
