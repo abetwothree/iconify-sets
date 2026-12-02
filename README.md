@@ -1,84 +1,70 @@
-# Iconify JSON collection splitter
+# Iconify sets
 
-[![Latest Version on Packagist](https://img.shields.io/packagist/v/iconify-set/reserved.svg?style=flat-square)](https://packagist.org/packages/iconify-set/reserved)
-[![GitHub Tests Action Status](https://github.com/spatie/package-reserved-laravel/actions/workflows/run-tests.yml/badge.svg)](https://github.com/iconify-set/reserved/actions?query=workflow%3Arun-tests+branch%3Amain)
-[![GitHub Code Style Action Status](https://github.com/spatie/package-reserved-laravel/actions/workflows/fix-php-code-style-issues.yml/badge.svg)](https://github.com/iconify-set/reserved/actions?query=workflow%3A"Fix+PHP+code+style+issues"+branch%3Amain)
-[![Total Downloads](https://img.shields.io/packagist/dt/iconify-set/reserved.svg?style=flat-square)](https://packagist.org/packages/iconify-set/reserved)
+Splits the [`iconify/json`](https://github.com/iconify/icon-sets) collection into one Composer package per icon set,
+published as [`iconify-set/*`](https://packagist.org/packages/iconify-set/) on Packagist. A daily workflow keeps them
+current.
 
-This is where your description should go. Limit it to a paragraph or two. Consider adding a small example.
+## What a set package contains
 
-## Support us
-
-[<img src="https://spatie.be/github-ad-image/reserved.jpg" width="419px" />](https://spatie.be/github-ad-click/reserved)
-
-We invest a lot of resources into creating [best in class open source packages](https://spatie.be/open-source). You can support us by [buying one of our paid products](https://spatie.be/open-source/support-us).
-
-We highly appreciate you sending us a postcard from your hometown, mentioning which of our package(s) you are using. You'll find our address on [our contact page](https://spatie.be/about-us). We publish all received postcards on [our virtual postcard wall](https://spatie.be/open-source/postcards).
-
-## Installation
-
-You can install the package via composer:
+Each package holds a PHP enum of every icon name in the set and the set's Iconify JSON data. Install one with:
 
 ```bash
-composer require iconify-set/reserved
+composer require iconify-set/mdi
 ```
 
-You can publish and run the migrations with:
+Report problems with a set package in this repository's issues. Issues are off in the set repositories.
 
-```bash
-php artisan vendor:publish --tag="reserved-migrations"
-php artisan migrate
-```
-
-You can publish the config file with:
-
-```bash
-php artisan vendor:publish --tag="reserved-config"
-```
-
-This is the contents of the published config file:
-
-```php
-return [
-];
-```
-
-Optionally, you can publish the views using
-
-```bash
-php artisan vendor:publish --tag="reserved-views"
-```
-
-## Usage
-
-```php
-$reserved = new IconifySet\Reserved();
-echo $reserved->echoPhrase('Hello, IconifySet!');
-```
-
-## Testing
+## Local commands
 
 ```bash
 composer test
+composer lint
+vendor/bin/testbench iconify-sets:generate --sets=mdi,fluent-emoji
 ```
 
-## Changelog
+## How the sync works
 
-Please see [CHANGELOG](CHANGELOG.md) for more information on what has changed recently.
+`.github/workflows/sync.yml` runs `iconify-sets:sync` daily, and on manual dispatch with the inputs `dry_run` and `sets`.
 
-## Contributing
+- Updates `iconify/json` to its latest release, then compares the installed version with the one recorded in
+  `sets-manifest.json`. A version already synced means a no-op run.
+- Generates every set and skips sets whose content hash matches the manifest.
+- Pushes each changed set to its `iconify-set/<prefix>` repository, tags it with the `iconify/json` version and
+  notifies Packagist. A new prefix gets a new repository and Packagist package.
+- Commits the manifest and `composer.lock` here when every set succeeded. Dry runs and runs filtered with `sets`
+  commit nothing.
 
-Please see [CONTRIBUTING](CONTRIBUTING.md) for details.
+## One-time setup
 
-## Security Vulnerabilities
+- [ ] Make this repository public.
+- [ ] Create the `iconify-set` organization.
+- [ ] Create a GitHub App with Contents (write), Administration (write) and Metadata (read). Install it on the
+      `iconify-set` organization with access to "All repositories", so it reaches the repositories it creates.
+- [ ] Set the repository variable `ICONIFY_SETS_APP_CLIENT_ID` to the App's Client ID.
+- [ ] Set the repository secrets `ICONIFY_SETS_APP_PRIVATE_KEY`, `PACKAGIST_USERNAME`, `PACKAGIST_TOKEN` (the main
+      token) and `HEARTBEAT_URL`.
+- [ ] Create a [healthchecks.io](https://healthchecks.io) check with a 1-day period and a 1-day grace period. Its ping
+      URL is `HEARTBEAT_URL`.
+- [ ] Create the `set-removed` label: `gh label create set-removed --color FBCA04`.
+- [ ] If `main` is protected, allow GitHub Actions to push to it, so the workflow can commit the manifest.
 
-Please review [our security policy](../../security/policy) on how to report security vulnerabilities.
+## First rollout
 
-## Credits
+1. Run the workflow with `dry_run: true`.
+2. Run it with `sets: academicons,mdi`.
+3. Check both sets on Packagist, then run `composer require iconify-set/mdi` in a scratch project.
+4. Create the other sets in batches with the `sets` input, for example 50 prefixes per run. GitHub App installation
+   tokens last 60 minutes, and GitHub limits repository creation (about 500 content-creating requests per hour), so
+   one run cannot create every set. A run cut off partway finishes on the next run. Runs are safe to repeat.
+5. Run it for all sets to record the manifest.
 
-- [Abraham Arango](https://github.com/abetwothree)
-- [All Contributors](../../contributors)
+## Alerts
 
-## License
-
-The MIT License (MIT). Please see [License File](LICENSE.md) for more information.
+- **`sync-failure` issue.** A run failed or is more than 3 days behind Packagist. The issue links the run and lists the
+  failed step and sets. Fix the cause and re-run the workflow. The next successful full run closes the issue.
+- **`set-removed` issue.** Iconify dropped a set. Its repository and versions stay. Abandon the package on Packagist
+  by hand, then close the issue.
+- **Size warnings.** The run summary lists files over 95 MiB, close to GitHub's 100 MiB file limit. `fluent-emoji` is
+  already over it, so its warning appears on every run and is not news.
+- **Heartbeat email.** healthchecks.io got no ping, or a failure ping. Check that Actions and the schedule are enabled,
+  then look at the latest run.
