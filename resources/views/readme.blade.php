@@ -5,7 +5,7 @@ The {!! $nameLink !!} icon set from [Iconify](https://iconify.design), as a PHP 
 > [!IMPORTANT]
 > This package is generated automatically by [abetwothree/iconify-sets]({!! $repo !!}) from the [`iconify/json`](https://github.com/iconify/icon-sets) package. Do not edit it by hand. Open issues and pull requests in [abetwothree/iconify-sets]({!! $repo !!}).
 
-@if (! $listed)
+@if (!$listed)
 > [!NOTE]
 > Iconify does not list this icon set in its collections, usually because it was replaced or merged into another set. The icons still work.
 
@@ -25,6 +25,8 @@ composer require {!! $package !!}
 ```
 
 ## Usage
+
+This package ties in seamlessly with the [Laravel Iconify API](https://github.com/abetwothree/laravel-iconify-api) for rendering icons in a Laravel application. However, this package also works standalone for your personal use as needed.
 
 Each icon is a case of the string-backed `IconifySet\{!! $className !!}` enum. The case value is the full Iconify icon name.
 
