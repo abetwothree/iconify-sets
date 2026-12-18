@@ -1064,16 +1064,16 @@
         },
         {
             "name": "iconify/json",
-            "version": "2.2.570",
+            "version": "2.2.571",
             "source": {
                 "type": "git",
                 "url": "https://github.com/iconify/icon-sets.git",
-                "reference": "3b8ce8763ce529a14d61813441f2f79401c261a1"
+                "reference": "b7659ba5575e9c270cee1faa97733d4c255bf8f6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/iconify/icon-sets/zipball/3b8ce8763ce529a14d61813441f2f79401c261a1",
-                "reference": "3b8ce8763ce529a14d61813441f2f79401c261a1",
+                "url": "https://api.github.com/repos/iconify/icon-sets/zipball/b7659ba5575e9c270cee1faa97733d4c255bf8f6",
+                "reference": "b7659ba5575e9c270cee1faa97733d4c255bf8f6",
                 "shasum": ""
             },
             "type": "library",
@@ -1090,9 +1090,10 @@
             "homepage": "https://iconify.design/icon-sets/",
             "support": {
                 "issues": "https://github.com/iconify/icon-sets/issues",
-                "source": "https://github.com/iconify/icon-sets/tree/2.2.570"
+                "source": "https://github.com/iconify/icon-sets/tree/2.2.571"
             },
-            "time": "2026-12-16T07:48:58+00:00"
+            "time": "2026-12-18T07:22:16+00:00",
+            "published-time": "2026-12-18T07:22:32+00:00"
         },
         {
             "name": "laravel/framework",
@@ -10809,5 +10810,5 @@
         "php": "*"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
