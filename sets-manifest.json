@@ -1,5 +1,5 @@
 {
-    "iconify_json": "2.2.571",
+    "iconify_json": "2.2.572",
     "sets": {
         "academicons": {
             "hash": "6bd61b6a5e0f57923228bf607f6fad72bc6ea14c781816c5f566247b3006a4cf",
@@ -150,8 +150,8 @@
             "version": "2.2.571"
         },
         "devicon": {
-            "hash": "40215dc8579327580e07128034c90bbff096428fa54ec630cd39022c42b16af5",
-            "version": "2.2.571"
+            "hash": "155c9756fc02bdb986139d8135a7c3d453efd032fa9caa054858cf43371928e0",
+            "version": "2.2.572"
         },
         "devicon-line": {
             "hash": "9bc008322c2043436f4f701cdf75937c9f688d3a6dc28e013feebb345d80e179",
@@ -162,8 +162,8 @@
             "version": "2.2.571"
         },
         "devicon-plain": {
-            "hash": "9fa33a9d0debd27179cd604cc3f3621fc0196eba69e68857091b3e9d36fdf3a3",
-            "version": "2.2.571"
+            "hash": "04b3a8a76dc5b341b46f2e6d21f090593667ab9e0317e3571fd0a68e1f734092",
+            "version": "2.2.572"
         },
         "dinkie-icons": {
             "hash": "54979ea10bc81b3ad687fae6c1fbe12bd881932fb0f75b74d1ec44ef4a9699dd",
@@ -341,6 +341,14 @@
             "hash": "c70947416f38d471cd05e34152de560ce222d5a13e90dc5b4c604fc60de09d64",
             "version": "2.2.571"
         },
+        "fmicon": {
+            "hash": "9e9127e3d27ab29f544470bb5dbcff00d975124e7cb227196c3339c754ec52a3",
+            "version": "2.2.572"
+        },
+        "fmicon-color": {
+            "hash": "3e027481b2fc4d428c8df273c21d844f7e6ff985abaa2f2ee6cda2fb6eb848ea",
+            "version": "2.2.572"
+        },
         "fontelico": {
             "hash": "341ebc2a0f87409c96977d91fd51017ecd827375ffe0b1246b6f330489f12999",
             "version": "2.2.571"
@@ -474,8 +482,8 @@
             "version": "2.2.571"
         },
         "iconaut": {
-            "hash": "de48640bc11f67303c346d053e10530817b6bfc92debea517c3ee9a6823e02a9",
-            "version": "2.2.571"
+            "hash": "262551c55b0d7acc20478720346511bef964ce659a92b96227008b699581da9f",
+            "version": "2.2.572"
         },
         "iconito": {
             "hash": "06528a4c0e90fc2564d77cfe98a15649c4d9ef2bf0cab3c4438a0e27e04c13f7",
@@ -769,6 +777,10 @@
             "hash": "8479047285edcdaad7d86dc054b65b29e233ab0f0c0c72e205fdafc3fbe115fe",
             "version": "2.2.571"
         },
+        "qingicon": {
+            "hash": "4d48d35bfa09994f570cbcf74a12930d52a544b205a334a7eaae3e27c216bd3a",
+            "version": "2.2.572"
+        },
         "qlementine-icons": {
             "hash": "3245558197376597d3aef126f553621954b400995a1c0b8eb2dfc3e37848039b",
             "version": "2.2.571"
@@ -802,8 +814,8 @@
             "version": "2.2.571"
         },
         "selfhst": {
-            "hash": "0ab48d540bdce6467778e0f65cda51b001342cbf96a2a384778080bbfc226ee2",
-            "version": "2.2.571"
+            "hash": "4ae141b63e98b9b31ab54d5884baf02525fc13792a78a9508b6208b4e170360c",
+            "version": "2.2.572"
         },
         "si": {
             "hash": "9aaca6e855d3cf54f1544b794b5a251bb07056614e6159c87667ae6be5324603",
@@ -824,6 +836,10 @@
         "simple-line-icons": {
             "hash": "04977a2c8ec9d4a1972dc5922ca361d0da8bfbcecd8d30be9cd027cab5ec23e5",
             "version": "2.2.571"
+        },
+        "siunta": {
+            "hash": "f999e2955122e812e98685dbe2400c8919f6a74b6fc6d41e1f554197c63cb03a",
+            "version": "2.2.572"
         },
         "skill-icons": {
             "hash": "daf745ad195d4c41379ad9c7b012bc6ea981ce3097c76beefd1e787084459e13",
@@ -942,8 +958,8 @@
             "version": "2.2.571"
         },
         "tabler": {
-            "hash": "4031b73e1650f82451ddfd9c89d2b30065c35012b4157ae9358283c464af704a",
-            "version": "2.2.571"
+            "hash": "ca6d61b552d236ccb9bf1f213ef9dff1460b1fed3d0f1caac1e4c3174db29dac",
+            "version": "2.2.572"
         },
         "tabler-flags": {
             "hash": "b6ce0605de6f07b20a4f3d999a3b0425af43ad0f0eae5c22934fb57b1586e19b",
@@ -962,12 +978,12 @@
             "version": "2.2.571"
         },
         "thesvg": {
-            "hash": "373a2852a8a8f6fecfe1837dbd1c6a76b9554f41a80dbc2cd4b31f9595d43a9d",
-            "version": "2.2.571"
+            "hash": "109a27fbcbdcd7d6bba81dd48df8de8ddbf9165249610c14cec2be6fddd05e5c",
+            "version": "2.2.572"
         },
         "thesvg-color": {
-            "hash": "f971d9f4ec5168158d97d662782db5cb7fe5b191665c25edcec3906306ea93f4",
-            "version": "2.2.571"
+            "hash": "0a0d8017b4e0a9ef3b3c0fc37bb70e5276cc2022c384af69e026c8ae8e732db4",
+            "version": "2.2.572"
         },
         "token": {
             "hash": "d6916efc5c52893a53fc6667bbc645cd37810cc97483827e8044d701f027e188",
@@ -1038,8 +1054,8 @@
             "version": "2.2.571"
         },
         "vscode-icons": {
-            "hash": "b5b16a6e995759ccce928972f7b0a6841820be1821cb6d982bb7aada46ad11ed",
-            "version": "2.2.571"
+            "hash": "16ea6b4cc5fe0f8d98450f2cb6861f1208594e201cb4465d4af843dadacc2f36",
+            "version": "2.2.572"
         },
         "websymbol": {
             "hash": "b34eaebdfea12195cd08379423f0f42bc0800674e0fc553427fd35c067fc90f9",
